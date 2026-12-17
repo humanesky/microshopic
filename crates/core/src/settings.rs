@@ -13,6 +13,9 @@ pub(crate) trait Fields {
     /// Stores a value, or explains what's wrong with it.
     fn set(&mut self, key: &str, value: &Value) -> Result<(), String>;
 
+    /// Drops a value that came from a misspelled setting, now that the right one was found.
+    fn forget(&mut self, key: &str);
+
     /// The TOML value that `text` clearly stands for, if there is one.
     fn suggest(&self, key: &str, text: &str) -> Option<String>;
 
@@ -104,6 +107,7 @@ impl<F: Fields> Reader<F> {
             }
             first.line = line;
             first.is_misspelled = false;
+            self.fields.forget(key);
         } else {
             self.seen.push(Seen {
                 key,

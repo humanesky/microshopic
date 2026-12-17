@@ -66,6 +66,14 @@ impl Fields for ShopFields {
         Ok(())
     }
 
+    fn forget(&mut self, key: &str) {
+        if key == "name" {
+            self.name = None;
+        } else {
+            self.currency = None;
+        }
+    }
+
     fn suggest(&self, key: &str, text: &str) -> Option<String> {
         if key == "name" {
             return Some(quote(text));

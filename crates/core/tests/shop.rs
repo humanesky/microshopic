@@ -47,6 +47,16 @@ fn the_right_currency_wins_over_a_misspelled_setting() {
 }
 
 #[test]
+fn a_broken_currency_does_not_fall_back_to_a_misspelled_setting() {
+    for broken in ["\"BAD\"", "USD", "5", ""] {
+        let source = format!("name = \"Shop\"\ncurency = \"JPY\"\ncurrency = {broken}\n");
+        let invalid = parse_shop(&source).unwrap_err();
+        assert_eq!(invalid.currency, None, "{broken}");
+        assert_eq!(invalid.problems.len(), 2, "{broken}");
+    }
+}
+
+#[test]
 fn explains_broken_currencies() {
     let codes = "Use a three-letter code in quotes, such as \"USD\", \"EUR\" or \"JPY\"";
     for (line, help) in [

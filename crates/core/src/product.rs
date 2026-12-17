@@ -142,6 +142,15 @@ impl Fields for ProductFields {
         Ok(())
     }
 
+    fn forget(&mut self, key: &str) {
+        match key {
+            "name" => self.name = None,
+            "price" => self.price = None,
+            "status" => self.status = Status::default(),
+            _ => self.order = None,
+        }
+    }
+
     fn suggest(&self, key: &str, text: &str) -> Option<String> {
         match key {
             "name" => Some(quote(text)),
