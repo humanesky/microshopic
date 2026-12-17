@@ -17,16 +17,15 @@ Microshopic is for simple listings with pictures and a checkout.
 
 The repo says what is for sale, and Stripe records what sold. Products are not synced between them.
 
-1. You describe products as Markdown or JSON files and add their images.
-2. A native Rust build tool validates the content and generates a static site, plus a product catalog embedded in the Worker.
+1. Each product is a folder with a Markdown file and its pictures. You can edit everything on the GitHub website.
+2. A native Rust build tool validates the content, resizes the pictures and generates a static site, plus a product catalog for the Worker. If something is wrong, the build fails with the file, the line and how to fix it, and the live shop stays as it was.
 3. Cloudflare serves the static pages without invoking the Worker.
-4. The cart stays in the browser and holds only SKUs and quantities. At checkout, the Worker takes prices from its embedded catalog, creates a Stripe Checkout Session and redirects the customer to Stripe.
+4. The cart stays in the browser and holds only SKUs and quantities. At checkout, the Worker takes prices from that catalog, creates a Stripe Checkout Session and redirects the customer to Stripe.
 
 Planned layout:
 
 ```text
-products/     product files (.md or .json)
-images/       product pictures
+products/     one folder per product: product.md and its pictures
 themes/       theme files (.tokens.json)
 shop.toml     shop settings
 crates/       core, build and worker (Rust)
