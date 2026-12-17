@@ -118,6 +118,12 @@ fn price_follows_the_currency() {
     assert_eq!(parse_in(&whole, "ISK").unwrap().price, 240_000);
     assert_eq!(parse_in(&whole, "UGX").unwrap().price, 240_000);
 
+    // Fits before the multiplication, but not after it. Repeating it wouldn't help.
+    let huge = VALID.replace("24.00", "1000000000000000000");
+    let problems = parse_in(&huge, "ISK").unwrap_err();
+    assert_eq!(problems[0].message, "The price is too large");
+    assert_eq!(problems[0].help, "For example: price = \"2400\"");
+
     let problems = parse_in(VALID, "JPY").unwrap_err();
     assert_eq!(problems.len(), 1);
     assert_eq!(problems[0].line, 3);
@@ -266,6 +272,23 @@ fn misspelled_settings_are_not_also_reported_as_missing() {
                 "Write it like this: price = \"24\"",
             ),
         ],
+    );
+}
+
+#[test]
+fn a_misspelled_setting_never_replaces_the_right_one() {
+    let typo = (
+        2,
+        "There is no setting called \"nmae\"",
+        "Did you mean \"name\"?",
+    );
+    assert_problems(
+        "+++\nnmae = \"A\"\nname = \"B\"\nprice = \"5\"\n+++\n",
+        &[typo],
+    );
+    assert_problems(
+        "+++\nname = \"B\"\nnmae = 5\nprice = \"5\"\n+++\n",
+        &[(3, typo.1, typo.2)],
     );
 }
 

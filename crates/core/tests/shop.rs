@@ -39,6 +39,14 @@ fn reports_every_problem_and_keeps_a_valid_currency() {
 }
 
 #[test]
+fn the_right_currency_wins_over_a_misspelled_setting() {
+    let source = "name = \"Shop\"\ncurency = \"EUR\"\ncurrency = \"JPY\"\n";
+    let invalid = parse_shop(source).unwrap_err();
+    assert_eq!(invalid.currency, Currency::from_code("JPY"));
+    assert_eq!(invalid.problems.len(), 1);
+}
+
+#[test]
 fn explains_broken_currencies() {
     let codes = "Use a three-letter code in quotes, such as \"USD\", \"EUR\" or \"JPY\"";
     for (line, help) in [

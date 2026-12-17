@@ -33,17 +33,19 @@ pub(crate) fn check(markdown: &str, first_line: usize, images: &[String]) -> Vec
             }
             Event::Code(_) | Event::Start(Tag::CodeBlock(_)) => understood.push(range),
             Event::Start(Tag::Image { dest_url, .. }) => {
-                understood.push(range.start..range.start + 1);
                 if let Err((message, help)) = check_image(&dest_url, images) {
                     problems.push(Problem::new(line_at(range.start), message, help));
                 }
+                understood.push(range);
             }
             _ => {}
         }
     }
 
     for (offset, _) in markdown.match_indices("![") {
-        let is_escaped = offset > 0 && markdown.as_bytes().get(offset - 1) == Some(&b'\\');
+        // Two backslashes are an escaped backslash, so only an odd number escapes the "!".
+        let before = markdown.as_bytes().iter().take(offset).rev();
+        let is_escaped = before.take_while(|byte| **byte == b'\\').count() % 2 == 1;
         if !is_escaped && !understood.iter().any(|range| range.contains(&offset)) {
             problems.push(Problem::new(
                 line_at(offset),
@@ -122,7 +124,8 @@ mod tests {
         let markdown = "# Title\n\n**Bold** & <https://example.com> I <3 mugs, 5 < 6\n\n\
             ![Front](main.jpg) ![Front](./main.jpg) ![Chart](<size chart.jpg>)\n\
             ![Chart](size%20chart.jpg) ![Handle](details/Handle.JPG \"Title\")\n\n\
-            `<b>` and `![x](y)` and \\![x]\n\n    <code> ![x]\n";
+            `<b>` and `![x](y)` and \\![x]\n\n    <code> ![x]\n\n\
+            ![Front](main.jpg \"Use ![ for an image\")\n";
         assert_eq!(lines_and_messages(markdown), []);
     }
 
@@ -164,6 +167,11 @@ mod tests {
             ("![x](size chart.jpg)", "can't be read", "between < and >"),
             ("![x] (main.jpg)", "can't be read", "Write it like this"),
             ("![x", "can't be read", "Write it like this"),
+            (
+                "\\\\![x](size chart.jpg)",
+                "can't be read",
+                "between < and >",
+            ),
         ] {
             let found = lines_and_messages(&format!("Text\n{markdown}\n"));
             assert_eq!(found.len(), 1, "{markdown}: {found:?}");

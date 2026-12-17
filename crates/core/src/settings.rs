@@ -40,7 +40,13 @@ pub(crate) struct Reader<F> {
     pub fields: F,
     pub problems: Vec<Problem>,
     /// Settings found so far and their lines, including ones with a broken value.
-    seen: Vec<(&'static str, usize)>,
+    seen: Vec<Seen>,
+}
+
+struct Seen {
+    key: &'static str,
+    line: usize,
+    is_misspelled: bool,
 }
 
 impl<F: Fields> Reader<F> {
@@ -58,7 +64,7 @@ impl<F: Fields> Reader<F> {
 
     /// Reports `key` at `line` if it wasn't in the file.
     pub fn require(&mut self, key: &str, line: usize) {
-        if !self.seen.iter().any(|(seen, _)| *seen == key) {
+        if !self.seen.iter().any(|seen| seen.key == key) {
             let help = format!("Add a line like this: {}", self.fields.example(key));
             self.report(line, format!("The {key} is missing"), help);
         }
@@ -84,13 +90,27 @@ impl<F: Fields> Reader<F> {
         let Some(key) = self.check_key(line, setting.key) else {
             return;
         };
+        let is_misspelled = key != setting.key;
 
-        if let Some((_, first)) = self.seen.iter().find(|(seen, _)| *seen == key) {
-            let message = format!("The {key} is already set on line {first}");
-            self.report(line, message, "Remove one of the two lines");
-            return;
+        // A misspelled setting is only a guess, so one that's spelled right always wins.
+        if let Some(first) = self.seen.iter_mut().find(|seen| seen.key == key) {
+            if is_misspelled {
+                return;
+            }
+            if !first.is_misspelled {
+                let message = format!("The {key} is already set on line {}", first.line);
+                self.report(line, message, "Remove one of the two lines");
+                return;
+            }
+            first.line = line;
+            first.is_misspelled = false;
+        } else {
+            self.seen.push(Seen {
+                key,
+                line,
+                is_misspelled,
+            });
         }
-        self.seen.push((key, line));
 
         let parsed = toml::from_str::<Table>(text)
             .ok()

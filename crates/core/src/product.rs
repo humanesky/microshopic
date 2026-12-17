@@ -107,6 +107,14 @@ struct ProductFields {
     order: Option<i64>,
 }
 
+impl ProductFields {
+    fn stripe_amount(&self, price: &str) -> Result<u64, String> {
+        price::parse(price, self.currency.decimals())?
+            .checked_mul(self.currency.stripe_factor())
+            .ok_or_else(|| "The price is too large".into())
+    }
+}
+
 impl Fields for ProductFields {
     const KEYS: &'static [&'static str] = &KEYS;
     const NOT_A_SETTING: &'static str =
@@ -116,10 +124,7 @@ impl Fields for ProductFields {
         match key {
             "name" => self.name = Some(as_text(key, value)?.to_owned()),
             "price" => {
-                let amount = price::parse(as_text(key, value)?, self.currency.decimals())?
-                    .checked_mul(self.currency.stripe_factor())
-                    .ok_or("The price is too large")?;
-                self.price = Some(amount);
+                self.price = Some(self.stripe_amount(as_text(key, value)?)?);
             }
             "status" => {
                 self.status = match as_text(key, value)? {
@@ -140,7 +145,9 @@ impl Fields for ProductFields {
     fn suggest(&self, key: &str, text: &str) -> Option<String> {
         match key {
             "name" => Some(quote(text)),
-            "price" => price::suggest(text, self.currency.decimals()).map(|price| quote(&price)),
+            "price" => price::suggest(text, self.currency.decimals())
+                .filter(|price| self.stripe_amount(price).is_ok())
+                .map(|price| quote(&price)),
             "status" => closest(text, &STATUSES).map(quote),
             _ => text.parse::<i64>().ok().map(|order| order.to_string()),
         }

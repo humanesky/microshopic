@@ -46,7 +46,10 @@ fn main() -> ExitCode {
             }
         }
         Err(error) => {
-            eprintln!("Can't check the shop: {error}");
+            eprintln!(
+                "Can't check the shop: {}",
+                report::one_line(&error.to_string())
+            );
             ExitCode::from(2)
         }
     }

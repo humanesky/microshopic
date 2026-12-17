@@ -85,7 +85,7 @@ fn display_path(folder: &Path, path: &str) -> String {
 
 /// Keeps text from a shop's files on one line. Otherwise it could imitate other output, such as
 /// GitHub Actions commands.
-fn one_line(text: &str) -> String {
+pub fn one_line(text: &str) -> String {
     text.replace(char::is_control, " ")
 }
 

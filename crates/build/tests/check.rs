@@ -167,6 +167,7 @@ fn an_unknown_currency_does_not_cause_price_problems() {
 fn reports_loose_files() {
     let shop = TestShop::new("loose-files");
     shop.write("products/Green Mug.md", PRODUCT);
+    shop.write("products/cup.markdown", PRODUCT);
     shop.write("products/photo.jpg", JPEG);
     shop.write("products/product.md", PRODUCT);
     let folder = "Each product needs its own folder";
@@ -175,6 +176,11 @@ fn reports_loose_files() {
             "products/Green Mug.md",
             folder,
             "Move this file to products/green-mug/product.md",
+        ],
+        [
+            "products/cup.markdown",
+            folder,
+            "Move this file to products/cup/product.md",
         ],
         [
             "products/photo.jpg",
@@ -240,7 +246,7 @@ fn limits_images() {
     shop.assert_fine();
 
     shop.write("products/mug/1.jpg", image(limit + 1));
-    shop.write("products/mug/more/7.jpg", "really a HEIC photo");
+    shop.write("products/mug/more/7.jpg", b"\x89PNG\r\nxx");
     shop.assert_problems(&[
         [
             "products/mug/1.jpg",
@@ -319,6 +325,28 @@ fn shop_files_cannot_inject_github_commands() {
     assert_eq!(code, 1);
     let commands = text.lines().filter(|line| line.trim().starts_with("::"));
     assert_eq!(commands.count(), 1, "{text}");
+}
+
+#[cfg(unix)]
+#[test]
+fn unreadable_files_cannot_inject_github_commands() {
+    let shop = TestShop::new("injection-in-errors");
+    let link = shop.0.join("products/mug/x\n::warning::injected.jpg");
+    std::os::unix::fs::symlink("missing", link).unwrap();
+    let (code, text) = result(&shop.command().output().unwrap());
+    assert_eq!(code, 2);
+    assert_eq!(text.lines().count(), 1, "{text}");
+}
+
+#[test]
+fn a_missing_folder_is_not_a_broken_shop() {
+    let shop = TestShop::new("missing-folder");
+    let (code, text) = result(&shop.command().arg("shpo").output().unwrap());
+    assert_eq!(
+        text,
+        "Can't check the shop: there is no folder called shpo\n"
+    );
+    assert_eq!(code, 2);
 }
 
 #[test]

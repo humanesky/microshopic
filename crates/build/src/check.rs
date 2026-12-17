@@ -21,6 +21,10 @@ const UNSUPPORTED_IMAGES: [&str; 10] = [
 
 /// Checks a whole shop. Fails only if a file or folder can't be read.
 pub fn check(folder: &Path) -> io::Result<Report> {
+    if !folder.is_dir() {
+        let message = format!("there is no folder called {}", folder.display());
+        return Err(io::Error::new(io::ErrorKind::NotFound, message));
+    }
     let mut report = Report::default();
     let currency = check_shop(folder, &mut report)?;
     check_products(folder, currency, &mut report)?;
@@ -79,7 +83,7 @@ fn check_products(folder: &Path, currency: Currency, report: &mut Report) -> io:
 fn check_loose_file(name: &str, report: &mut Report) {
     let path = format!("products/{name}");
     let (stem, extension) = split_extension(name);
-    if extension == "md" && !name.eq_ignore_ascii_case("readme.md") {
+    if is_markdown(&extension) && !stem.eq_ignore_ascii_case("readme") {
         let sku = Some(to_sku(stem)).filter(|sku| !sku.is_empty() && sku != "product");
         let sku = sku.as_deref().unwrap_or("blue-mug");
         report.add(
@@ -120,9 +124,8 @@ fn check_product(
             add_problems(&path, problems, report);
         }
     } else {
-        let is_product = |file: &&String| {
-            !file.contains('/') && matches!(split_extension(file).1.as_str(), "md" | "markdown")
-        };
+        let is_product =
+            |file: &&String| !file.contains('/') && is_markdown(&split_extension(file).1);
         let help = files.iter().find(is_product).map_or_else(
             || "Add a product.md file to this folder".to_owned(),
             |file| format!("Rename {file} to product.md"),
@@ -181,7 +184,8 @@ fn check_image(folder: &Path, path: &str, report: &mut Report) -> io::Result<()>
     let extension = split_extension(path).1;
 
     // Renaming a HEIC photo to .jpg is a common mistake, so look at the content too.
-    let is_supported = start.starts_with(b"\xFF\xD8\xFF") || start.starts_with(b"\x89PNG\r\n");
+    let is_supported =
+        start.starts_with(b"\xFF\xD8\xFF") || start.starts_with(b"\x89PNG\r\n\x1A\n");
     if UNSUPPORTED_IMAGES.contains(&extension.as_str()) {
         let format = extension.to_uppercase();
         report.add(
@@ -212,6 +216,10 @@ fn check_image(folder: &Path, path: &str, report: &mut Report) -> io::Result<()>
         );
     }
     Ok(())
+}
+
+fn is_markdown(extension: &str) -> bool {
+    matches!(extension, "md" | "markdown")
 }
 
 fn is_image(extension: &str) -> bool {
