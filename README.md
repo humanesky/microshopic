@@ -2,7 +2,7 @@
 
 A tiny open-source shop for Cloudflare. Products live in the repo, a small Rust Worker creates Stripe Checkout Sessions, and Stripe keeps the sales records.
 
-> **Status: design stage.** There is no code to run yet. This README describes the planned v1, and the name may still change.
+> **Status: early development.** Only the product file parser exists so far, so there is no shop to run yet. This README describes the planned v1, and the name may still change.
 
 ## Scope
 
@@ -31,9 +31,43 @@ shop.toml     shop settings
 crates/       core, build and worker (Rust)
 ```
 
+## Product files
+
+Each product has a `products/<sku>/product.md` file. The settings go between two `+++` lines, and the description goes below them:
+
+```markdown
++++
+name = "Blue mug"
+price = "24.00"
+status = "available"
+order = 10
++++
+
+Hand-thrown stoneware, 350 ml. Dishwasher safe.
+```
+
+| Setting | Required | Value |
+|---|---|---|
+| `name` | yes | Text in straight quotes |
+| `price` | yes | Number in quotes, with a dot for decimals and no currency symbol |
+| `status` | no | `"available"` (default), `"sold"` or `"hidden"` |
+| `order` | no | Whole number without quotes, for sorting the shop page |
+
+The settings are [TOML](https://toml.io/), with each setting on its own line.
+
 ## Themes
 
 A theme is a single [Design Tokens (DTCG)](https://www.designtokens.org/) JSON file that sets colors, fonts, spacing and similar values. Remote fonts are listed in the same file and can load only from hosts allowed in `shop.toml`.
+
+## Development
+
+You need a stable Rust toolchain. CI runs these checks:
+
+```sh
+cargo fmt --all --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+```
 
 ## License
 
