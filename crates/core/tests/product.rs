@@ -1,6 +1,6 @@
 #![allow(clippy::expect_used)] // Clippy only exempts #[test] functions, not their helpers.
 
-use microshopic_core::{Problem, Product, Status, parse_product};
+use microshopic_core::{Currency, Problem, Product, Status, parse_product};
 
 const VALID: &str = r#"+++
 name = "Blue mug"
@@ -15,7 +15,7 @@ Hand-thrown stoneware, 350 ml.
 "#;
 
 fn parse(source: &str) -> Result<Product, Vec<Problem>> {
-    parse_product(source, 2)
+    parse_product(source, Currency::USD, &["size-chart.jpg".into()])
 }
 
 /// Checks the line, message and help of every reported problem.
@@ -107,14 +107,41 @@ fn plus_signs_in_the_description_are_text() {
 
 #[test]
 fn price_follows_the_currency() {
-    let yen = VALID.replace("24.00", "2400");
-    assert_eq!(parse_product(&yen, 0).unwrap().price, 2400);
+    let parse_in = |source: &str, code| {
+        let currency = Currency::from_code(code).unwrap();
+        parse_product(source, currency, &["size-chart.jpg".into()])
+    };
+    let whole = VALID.replace("24.00", "2400");
+    assert_eq!(parse_in(&whole, "JPY").unwrap().price, 2400);
+    assert_eq!(parse_in(&whole, "EUR").unwrap().price, 240_000);
+    // No decimals, but Stripe counts these in hundredths.
+    assert_eq!(parse_in(&whole, "ISK").unwrap().price, 240_000);
+    assert_eq!(parse_in(&whole, "UGX").unwrap().price, 240_000);
 
-    let problems = parse_product(VALID, 0).unwrap_err();
+    let problems = parse_in(VALID, "JPY").unwrap_err();
     assert_eq!(problems.len(), 1);
     assert_eq!(problems[0].line, 3);
     assert!(problems[0].message.contains("no decimals"));
     assert_eq!(problems[0].help, "Write it like this: price = \"24\"");
+}
+
+#[test]
+fn reports_settings_and_description_together() {
+    assert_problems(
+        "+++\nname = \"Mug\"\nprice = 5\n+++\n\nA <b>mug</b>\n",
+        &[
+            (
+                3,
+                "The price must be in quotes",
+                "Write it like this: price = \"5\"",
+            ),
+            (
+                6,
+                "HTML is not allowed in the description",
+                "Use Markdown instead, for example **bold** or [link](https://example.com)",
+            ),
+        ],
+    );
 }
 
 #[test]
@@ -133,7 +160,7 @@ fn explains_broken_prices() {
     assert_setting("price = \"1,200\"", number, example);
     assert_setting("price = .50", quotes, example);
     assert_setting("price = \"free\"", number, example);
-    assert_setting("price = \"\"", number, example);
+    assert_setting("price = \"\"", "The price is empty", example);
     assert_setting("price = \"0\"", "The price must be more than zero", example);
     assert_setting("price =", "The price has no value", example);
 }

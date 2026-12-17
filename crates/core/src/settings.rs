@@ -1,0 +1,221 @@
+use toml::{Table, Value};
+
+use crate::{Problem, suggest::closest};
+
+const QUOTES: [char; 9] = ['"', '\'', '“', '”', '„', '‘', '’', '«', '»'];
+
+/// The settings that a file can have.
+pub(crate) trait Fields {
+    const KEYS: &'static [&'static str];
+    /// What to do with a line that isn't a setting.
+    const NOT_A_SETTING: &'static str;
+
+    /// Stores a value, or explains what's wrong with it.
+    fn set(&mut self, key: &str, value: &Value) -> Result<(), String>;
+
+    /// The TOML value that `text` clearly stands for, if there is one.
+    fn suggest(&self, key: &str, text: &str) -> Option<String>;
+
+    /// A correct line for this setting.
+    fn example(&self, key: &str) -> &'static str;
+
+    /// Lists what can be used, for settings with a fixed set of values.
+    fn options(&self, _key: &str) -> Option<String> {
+        None
+    }
+
+    fn is_text(_key: &str) -> bool {
+        true
+    }
+
+    /// Help for an unknown setting that people are likely to try. `key` is in lower case.
+    fn hint(key: &str) -> Option<&'static str>;
+}
+
+/// Reads settings line by line.
+///
+/// Each line is parsed as its own TOML document, so one broken line can't hide problems in the
+/// others and line numbers are always right.
+pub(crate) struct Reader<F> {
+    pub fields: F,
+    pub problems: Vec<Problem>,
+    /// Settings found so far and their lines, including ones with a broken value.
+    seen: Vec<(&'static str, usize)>,
+}
+
+impl<F: Fields> Reader<F> {
+    pub fn new(fields: F) -> Self {
+        Self {
+            fields,
+            problems: Vec::new(),
+            seen: Vec::new(),
+        }
+    }
+
+    fn report(&mut self, line: usize, message: impl Into<String>, help: impl Into<String>) {
+        self.problems.push(Problem::new(line, message, help));
+    }
+
+    /// Reports `key` at `line` if it wasn't in the file.
+    pub fn require(&mut self, key: &str, line: usize) {
+        if !self.seen.iter().any(|(seen, _)| *seen == key) {
+            let help = format!("Add a line like this: {}", self.fields.example(key));
+            self.report(line, format!("The {key} is missing"), help);
+        }
+    }
+
+    pub fn read_line(&mut self, line: usize, text: &str) {
+        let text = text.trim();
+        if text.is_empty() || text.starts_with('#') {
+            return;
+        }
+        if text.starts_with('[') {
+            self.report(
+                line,
+                "Sections in [brackets] are not used here",
+                "Remove this line",
+            );
+            return;
+        }
+        let Some(setting) = split_setting(text, F::KEYS) else {
+            self.report(line, "This line is not a setting", F::NOT_A_SETTING);
+            return;
+        };
+        let Some(key) = self.check_key(line, setting.key) else {
+            return;
+        };
+
+        if let Some((_, first)) = self.seen.iter().find(|(seen, _)| *seen == key) {
+            let message = format!("The {key} is already set on line {first}");
+            self.report(line, message, "Remove one of the two lines");
+            return;
+        }
+        self.seen.push((key, line));
+
+        let parsed = toml::from_str::<Table>(text)
+            .ok()
+            .and_then(|table| table.into_iter().next());
+        let result = match parsed {
+            Some((_, value)) => self.fields.set(key, &value),
+            None => Err(describe_syntax(key, &setting, F::is_text(key))),
+        };
+        if let Err(message) = result {
+            let help = self.fix(key, setting.value);
+            self.report(line, message, help);
+        }
+    }
+
+    /// Returns the setting that `key` stands for, reporting it if it's misspelled or unknown.
+    fn check_key(&mut self, line: usize, key: &str) -> Option<&'static str> {
+        if let Some(known) = F::KEYS.iter().find(|known| **known == key) {
+            return Some(known);
+        }
+        let message = format!("There is no setting called \"{key}\"");
+        if let Some(known) = closest(key, F::KEYS) {
+            self.report(line, message, format!("Did you mean \"{known}\"?"));
+            return Some(known);
+        }
+        let help = F::hint(&key.to_lowercase()).map_or_else(
+            || format!("Remove this line. The settings are: {}", F::KEYS.join(", ")),
+            str::to_owned,
+        );
+        self.report(line, message, help);
+        None
+    }
+
+    /// Shows the corrected line if the intended value is clear, or an example if it isn't.
+    fn fix(&self, key: &str, raw: &str) -> String {
+        let is_quoted = raw.starts_with(QUOTES);
+        let raw = match raw.split_once('#') {
+            Some((value, _comment)) if !is_quoted => value.trim(),
+            _ => raw,
+        };
+        let text = unquote(raw);
+        if !text.is_empty()
+            && let Some(value) = self.fields.suggest(key, text)
+        {
+            return format!("Write it like this: {key} = {value}");
+        }
+        self.fields
+            .options(key)
+            .unwrap_or_else(|| format!("For example: {}", self.fields.example(key)))
+    }
+}
+
+/// Returns the text in a value, without surrounding spaces.
+pub(crate) fn as_text<'a>(key: &str, value: &'a Value) -> Result<&'a str, String> {
+    match value.as_str().map(str::trim) {
+        None => Err(format!("The {key} must be in quotes")),
+        Some("") => Err(format!("The {key} is empty")),
+        Some(text) => Ok(text),
+    }
+}
+
+/// Writes text as a TOML value, choosing quotes that fit.
+pub(crate) fn quote(text: &str) -> String {
+    Value::String(text.to_owned()).to_string()
+}
+
+pub(crate) struct Setting<'a> {
+    pub key: &'a str,
+    value: &'a str,
+    has_equals: bool,
+}
+
+/// Splits `key = value`, and also `key: value` and `key value` if the key is a known one.
+pub(crate) fn split_setting<'a>(line: &'a str, keys: &[&str]) -> Option<Setting<'a>> {
+    let is_known = |key: &str| keys.iter().any(|known| key.eq_ignore_ascii_case(known));
+    if let Some((key, value)) = line.split_once(':')
+        && is_known(key.trim())
+    {
+        return Some(Setting {
+            key: key.trim(),
+            value: value.trim(),
+            has_equals: false,
+        });
+    }
+    if let Some((key, value)) = line.split_once('=') {
+        return Some(Setting {
+            key: key.trim().trim_matches(QUOTES),
+            value: value.trim(),
+            has_equals: true,
+        });
+    }
+    let (key, value) = line.split_once(char::is_whitespace)?;
+    keys.contains(&key).then(|| Setting {
+        key,
+        value: value.trim(),
+        has_equals: false,
+    })
+}
+
+/// Removes the quotes around a value, whatever kind they are and even if one is missing.
+fn unquote(value: &str) -> &str {
+    let value = value.strip_prefix(QUOTES).unwrap_or(value);
+    value.strip_suffix(QUOTES).unwrap_or(value).trim()
+}
+
+/// Explains why a line isn't valid TOML.
+fn describe_syntax(key: &str, setting: &Setting, is_text: bool) -> String {
+    let value = setting.value;
+    let is_straight = |c: char| c == '"' || c == '\'';
+    let is_curly = |c: char| QUOTES.contains(&c) && !is_straight(c);
+
+    if value.is_empty() {
+        format!("The {key} has no value")
+    } else if !setting.has_equals {
+        format!("There must be an = sign after \"{}\"", setting.key)
+    } else if value.starts_with(is_curly) || value.ends_with(is_curly) {
+        "The quotes must be straight (\"), not curly or angled".into()
+    } else if value.starts_with(is_straight) != value.ends_with(is_straight)
+        || value.chars().count() == 1 && value.starts_with(is_straight)
+    {
+        "A quote mark is missing".into()
+    } else if !is_text {
+        format!("The {key} must be a whole number without quotes")
+    } else if !value.starts_with(is_straight) {
+        format!("The {key} must be in quotes")
+    } else {
+        "This line can't be read".into()
+    }
+}
