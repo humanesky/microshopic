@@ -131,6 +131,7 @@ fn explains_broken_prices() {
     assert_setting("price = \"24,00\"", number, fixed);
     assert_setting("price = \"$24.00\"", number, fixed);
     assert_setting("price = \"1,200\"", number, example);
+    assert_setting("price = .50", quotes, example);
     assert_setting("price = \"free\"", number, example);
     assert_setting("price = \"\"", number, example);
     assert_setting("price = \"0\"", "The price must be more than zero", example);
@@ -182,6 +183,11 @@ fn explains_broken_status_and_order() {
     assert_setting(
         "status = \"gone\"",
         "\"gone\" is not a status",
+        "Use one of: available, sold, hidden",
+    );
+    assert_setting(
+        "status = \"unavailable\"",
+        "\"unavailable\" is not a status",
         "Use one of: available, sold, hidden",
     );
     assert_setting("order = \"10\"", order, "Write it like this: order = 10");

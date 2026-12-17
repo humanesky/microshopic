@@ -1,10 +1,12 @@
 /// The option that `word` is most likely a misspelling of, if any is close enough.
+///
+/// Allows a single typo. Two would already turn "unavailable" into "available".
 pub(crate) fn closest<'a>(word: &str, options: &[&'a str]) -> Option<&'a str> {
     let word = word.to_lowercase();
     options
         .iter()
         .map(|option| (distance(&word, option), *option))
-        .filter(|(distance, option)| *distance <= if option.len() <= 4 { 1 } else { 2 })
+        .filter(|(distance, _)| *distance <= 1)
         .min_by_key(|(distance, _)| *distance)
         .map(|(_, option)| option)
 }
