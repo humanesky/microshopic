@@ -17,7 +17,7 @@ Microshopic is for simple listings with pictures and a checkout.
 
 The repo says what is for sale, and Stripe records what sold. Products are not synced between them.
 
-1. Each product is a folder with a Markdown file and its pictures. You can edit everything on your git platform's website. The gallery is made from the pictures in the folder: `main.jpg` comes first, or the first picture alphabetically if there is no `main.jpg`.
+1. Each product is a folder with a Markdown file and its pictures. You can edit everything on your git platform's website. The gallery shows every picture in the folder. The main picture is `main.png`, then `main.jpg`, or the first one alphabetically if there is neither.
 2. A native Rust build tool validates the content, resizes the pictures and generates a static site, plus a product catalog for the Worker. If something is wrong, the build fails with the file, the line and how to fix it, and the live shop stays as it was.
 3. Wrangler deploys the result, so it works from Cloudflare Workers Builds, any CI service or your own computer. Cloudflare serves the static pages without invoking the Worker.
 4. The cart stays in the browser and holds only SKUs and quantities. At checkout, the Worker takes prices from that catalog, creates a Stripe Checkout Session and redirects the customer to Stripe.
