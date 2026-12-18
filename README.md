@@ -170,6 +170,20 @@ cargo check -p microshopic-worker --target wasm32-unknown-unknown
 cargo run -- build examples/shop
 ```
 
+### Releasing
+
+The `npm` folder holds the npm package. The release workflow builds the Worker and the build tool for Linux, macOS and Windows, then tries the package on each system. It also runs on pull requests that change the package, without publishing.
+
+1. Change `version` in `npm/package.json` through a pull request.
+2. After merging it, push a tag with the same version, such as `v0.1.0`.
+3. When the workflow has finished, approve the new version under **Staged Packages** on npmjs.com. It isn't public until then.
+
+npm trusts the workflow directly, so no npm token is stored on GitHub. This has to be set up once:
+
+1. Publish the first version by hand, because npm needs an existing package. The workflow's `package` artifact has the tested file.
+2. In the package's settings on npmjs.com, add a trusted publisher for GitHub Actions with the organization `humanesky`, the repository `microshopic` and the workflow `release.yml`. Don't allow `npm publish`, so every release needs approval.
+3. Release the next version within 2 days, or npm removes the trusted publisher.
+
 ## License
 
 [MIT](LICENSE)

@@ -1,0 +1,162 @@
+name: Release
+
+# Builds the npm package and tries it on every system. A tag such as v0.1.0 also sends it to npm,
+# where a maintainer has to approve it.
+on:
+  pull_request:
+    paths: [npm/**, .github/workflows/release.yml]
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  tool:
+    strategy:
+      matrix:
+        include:
+          # Static, so it works on every Linux distribution.
+          - { name: linux-x64, os: ubuntu-latest, target: x86_64-unknown-linux-musl }
+          - { name: linux-arm64, os: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl }
+          - { name: darwin-x64, os: macos-latest, target: x86_64-apple-darwin }
+          - { name: darwin-arm64, os: macos-latest, target: aarch64-apple-darwin }
+          - { name: win32-x64.exe, os: windows-latest, target: x86_64-pc-windows-msvc }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      CARGO_PROFILE_RELEASE_STRIP: symbols
+      # Without this, the tool would need Microsoft's C++ runtime.
+      CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install stable --profile minimal --target ${{ matrix.target }}
+      - run: cargo build --release --locked -p microshopic-build --target ${{ matrix.target }}
+      - run: |
+          mkdir bin
+          cp target/${{ matrix.target }}/release/microshopic${{ runner.os == 'Windows' && '.exe' || '' }} bin/${{ matrix.name }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tool-${{ matrix.name }}
+          path: bin
+          if-no-files-found: error
+
+  worker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
+      # The same version as the worker crate.
+      - run: cargo install worker-build --version 0.9.0 --locked
+      - run: worker-build --release
+        working-directory: crates/worker
+      - uses: actions/upload-artifact@v7
+        with:
+          name: worker
+          path: |
+            crates/worker/build/index.js
+            crates/worker/build/index_bg.wasm
+          if-no-files-found: error
+
+  pack:
+    needs: [tool, worker]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: tool-*
+          path: npm/bin
+          merge-multiple: true
+      - uses: actions/download-artifact@v8
+        with:
+          name: worker
+          path: npm/worker
+      - run: node npm/pack.mjs
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package
+          path: npm/*.tgz
+          if-no-files-found: error
+
+  test:
+    needs: pack
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, macos-15-intel, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: examples/shop
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: package
+          path: examples/shop
+      - run: |
+          echo '{ "private": true }' > package.json
+          npm install --ignore-scripts ./microshopic-*.tgz
+          npx --no-install microshopic build
+          test -f .microshopic/site/blue-mug.html
+      - name: A broken shop fails
+        run: |
+          mv pages/about.md about.md
+          if npx --no-install microshopic check; then exit 1; fi
+          mv about.md pages/about.md
+      - name: Wrangler accepts the Worker
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          npx --yes wrangler@4.176.0 deploy node_modules/microshopic/worker/index.js --dry-run \
+            --name test --compatibility-date 2026-12-01 --assets .microshopic/site
+      - name: Works on Alpine Linux
+        if: matrix.os == 'ubuntu-latest'
+        run: docker run --rm -v "$PWD:/shop" -w /shop node:24-alpine node node_modules/microshopic/cli.js check
+
+  publish:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # npm trusts this workflow, so there is no token to store.
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: package
+          path: package
+      - name: The tag has to match the version
+        run: test "$GITHUB_REF_NAME" = "v$(node -p 'require("./npm/package.json").version')"
+      - run: npm install --global npm@11.21.3
+      - run: npm stage publish ./package/microshopic-*.tgz
