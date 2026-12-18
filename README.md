@@ -2,7 +2,7 @@
 
 A tiny open-source shop for Cloudflare. Products live in the repo, a small Rust Worker creates Stripe Checkout Sessions, and Stripe keeps the sales records.
 
-> **Status: early development.** Building a shop, the cart and checkout work, but there is no npm package yet and checkout has only been tested in a Stripe sandbox. This README describes the planned v1, and the name may still change.
+> **Status: early development.** Building a shop, the cart and checkout work, but checkout has only been tested in a Stripe sandbox. Parts marked as planned don't exist yet.
 
 ## Scope
 
@@ -24,9 +24,9 @@ The repo says what is for sale, and Stripe records what sold. Products are not s
 
 ## Installing and updating
 
-> Planned. There is no package or template yet.
+> The deploy button and the Dependabot setup are planned. For now, copy the [demo shop](https://github.com/humanesky/microshopic-demo).
 
-You won't need to fork this repo to run a shop. Your shop will be its own small repo, made from a template, and Microshopic will be an npm package that it uses:
+You don't need to fork this repo to run a shop. Your shop is its own small repo, made from a template, and Microshopic is an [npm package](https://www.npmjs.com/package/microshopic) that it uses:
 
 | Your shop repo | The `microshopic` package |
 |---|---|
@@ -113,10 +113,10 @@ Customers choose their country in the cart, and can then only enter an address i
 
 ## Checking a shop
 
-`microshopic check` finds every problem in a shop and explains how to fix it. There is no release yet, so run it from a clone of this repo:
+`microshopic check` finds every problem in a shop and explains how to fix it. Run it in your shop's folder:
 
 ```sh
-cargo run -- check examples/shop
+npx microshopic check
 ```
 
 ```text
@@ -132,7 +132,7 @@ On GitHub Actions, the problems also show up on the lines they refer to.
 `microshopic build` checks the shop, then writes the website to the `.microshopic/site` folder:
 
 ```sh
-cargo run --release -- build examples/shop
+npx microshopic build
 ```
 
 It has the shop page, a page for each product, the cart, your own pages and the pictures. Pictures are turned the right way up and resized, and their metadata, such as the location, is removed.
