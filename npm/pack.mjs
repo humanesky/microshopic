@@ -29,9 +29,9 @@ function thirdPartyLicenses() {
   for (const library of JSON.parse(metadata).packages) {
     if (!library.source) continue; // Ours.
     const source = dirname(library.manifest_path);
-    const texts = readdirSync(source)
-      .filter((name) => /^(licen[sc]e|copying|notice|unlicense)/i.test(name))
-      .map((name) => readFileSync(join(source, name), "utf8").replaceAll("\r\n", "\n").trim());
+    const texts = readdirSync(source, { withFileTypes: true })
+      .filter((file) => file.isFile() && /^(licen[sc]e|copying|notice|unlicense)/i.test(file.name))
+      .map((file) => readFileSync(join(source, file.name), "utf8").replaceAll("\r\n", "\n").trim());
     const name = `${library.name} ${library.version} (${library.license}) ${library.repository ?? ""}`;
     for (const text of texts.length > 0 ? texts : [`License: ${library.license}`]) {
       users.set(text, [...(users.get(text) ?? []), name.trim()]);
