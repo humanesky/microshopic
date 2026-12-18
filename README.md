@@ -37,7 +37,7 @@ You don't need to fork this repo to run a shop. Your shop is its own small repo,
 
 1. Choose a name for your shop's repo and make the repo private.
 2. Enter your Stripe key and deploy.
-3. Edit the products, pages and `shop.toml` in your new repo. Each change on the `main` branch goes live by itself, usually within a minute. If a change has a mistake, your live shop stays as it was, and the build log in Cloudflare explains how to fix it.
+3. Edit the products, pages and `shop.toml` in your new repo. Each change on the `main` branch goes live by itself, usually within a minute. If the build finds a problem, such as a missing quote mark, your live shop stays as it was, and the build log in Cloudflare explains how to fix it. It can't notice a price that's wrong but written correctly.
 
 You can also copy the demo shop yourself and deploy it with Wrangler from anywhere.
 
