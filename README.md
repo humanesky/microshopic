@@ -22,14 +22,25 @@ The repo says what is for sale, and Stripe records what sold. Products are not s
 3. Wrangler deploys the result, so it works from Cloudflare Workers Builds, any CI service or your own computer. Cloudflare serves the static pages without invoking the Worker.
 4. The cart stays in the browser and holds only SKUs and quantities. At checkout, the Worker takes prices from that catalog, creates a Stripe Checkout Session and redirects the customer to Stripe.
 
-Planned layout:
+## Installing and updating
 
-```text
-products/     one folder per product: product.md and its pictures
-themes/       theme files (.tokens.json)
-shop.toml     shop settings
-crates/       core, build and worker (Rust)
-```
+> Planned. There is no package or template yet.
+
+You won't need to fork this repo to run a shop. Your shop will be its own small repo, made from a template, and Microshopic will be an npm package that it uses:
+
+| Your shop repo | The `microshopic` package |
+|---|---|
+| `shop.toml`, `products/` and your own themes | Build tool, page layout, Worker and built-in themes |
+| `package.json` and `wrangler.jsonc`, which connect the two | Prebuilt, so you don't need Rust |
+
+**To install**, use the "Deploy to Cloudflare" button, which copies the template to your GitHub or GitLab account. Add your Stripe key, then edit your products. You can also copy the template yourself and deploy it with Wrangler from anywhere.
+
+**To update**, change the version of the package. Each shop uses one exact version, so it changes only when you choose to update:
+
+- **On GitHub**, the template sets up Dependabot to open a pull request for each new version. The pull request checks your products with that version, and merging it updates your shop.
+- **Anywhere else**, run `npm install --save-exact microshopic@latest` and commit the result, or use a tool such as Renovate.
+
+To undo an update, revert the commit. A release that needs changes to your product files or settings will be a new major version, and `microshopic check` will explain what to change.
 
 ## Product files
 
