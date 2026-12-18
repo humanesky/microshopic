@@ -301,7 +301,8 @@ fn read_text(folder: &Path, path: &str, report: &mut Report) -> io::Result<Optio
         report.add(
             path,
             format!("The {path} file is missing"),
-            "Add it with these two lines: name = \"My shop\" and currency = \"USD\"",
+            "Add it with these lines: name = \"My shop\", currency = \"USD\", [shipping] and \
+             OTHER = \"5.00\"",
         );
         return Ok(None);
     };

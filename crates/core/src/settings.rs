@@ -6,12 +6,29 @@ const QUOTES: [char; 9] = ['"', '\'', '“', '”', '„', '‘', '’', '«', '
 
 /// The settings that a file can have.
 pub(crate) trait Fields {
-    const KEYS: &'static [&'static str];
+    const KEYS: &'static [&'static str] = &[];
+    /// What the keys are, for messages such as `There is no setting called "x"`.
+    const KIND: &'static str = "setting called";
     /// What to do with a line that isn't a setting.
     const NOT_A_SETTING: &'static str;
 
+    /// Returns the key if it's spelled exactly right.
+    fn find(key: &str) -> Option<&'static str> {
+        Self::KEYS.iter().copied().find(|known| *known == key)
+    }
+
+    /// Returns the key that a misspelled one most likely stands for.
+    fn guess(key: &str) -> Option<&'static str> {
+        closest(key, Self::KEYS)
+    }
+
+    /// What to call a setting in messages that start with "The".
+    fn label(key: &str) -> String {
+        key.to_owned()
+    }
+
     /// Stores a value, or explains what's wrong with it.
-    fn set(&mut self, key: &str, value: &Value) -> Result<(), String>;
+    fn set(&mut self, key: &'static str, value: &Value) -> Result<(), String>;
 
     /// Drops a value that came from a misspelled setting, now that the right one was found.
     fn forget(&mut self, key: &str);
@@ -20,7 +37,7 @@ pub(crate) trait Fields {
     fn suggest(&self, key: &str, text: &str) -> Option<String>;
 
     /// A correct line for this setting.
-    fn example(&self, key: &str) -> &'static str;
+    fn example(&self, key: &str) -> String;
 
     /// Lists what can be used, for settings with a fixed set of values.
     fn options(&self, _key: &str) -> Option<String> {
@@ -32,7 +49,20 @@ pub(crate) trait Fields {
     }
 
     /// Help for an unknown setting that people are likely to try. `key` is in lower case.
-    fn hint(key: &str) -> Option<&'static str>;
+    fn hint(_key: &str) -> Option<&'static str> {
+        None
+    }
+
+    /// Help for any unknown setting. `key` is in lower case.
+    fn unknown(key: &str) -> String {
+        Self::hint(key).map_or_else(
+            || {
+                let keys = Self::KEYS.join(", ");
+                format!("Remove this line. The settings are: {keys}")
+            },
+            str::to_owned,
+        )
+    }
 }
 
 /// Reads settings line by line.
@@ -86,7 +116,7 @@ impl<F: Fields> Reader<F> {
             );
             return;
         }
-        let Some(setting) = split_setting(text, F::KEYS) else {
+        let Some(setting) = split_setting(text, |key| F::find(key).is_some()) else {
             self.report(line, "This line is not a setting", F::NOT_A_SETTING);
             return;
         };
@@ -101,7 +131,11 @@ impl<F: Fields> Reader<F> {
                 return;
             }
             if !first.is_misspelled {
-                let message = format!("The {key} is already set on line {}", first.line);
+                let message = format!(
+                    "The {} is already set on line {}",
+                    F::label(key),
+                    first.line
+                );
                 self.report(line, message, "Remove one of the two lines");
                 return;
             }
@@ -121,7 +155,7 @@ impl<F: Fields> Reader<F> {
             .and_then(|table| table.into_iter().next());
         let result = match parsed {
             Some((_, value)) => self.fields.set(key, &value),
-            None => Err(describe_syntax(key, &setting, F::is_text(key))),
+            None => Err(describe_syntax(&F::label(key), &setting, F::is_text(key))),
         };
         if let Err(message) = result {
             let help = self.fix(key, setting.value);
@@ -131,19 +165,15 @@ impl<F: Fields> Reader<F> {
 
     /// Returns the setting that `key` stands for, reporting it if it's misspelled or unknown.
     fn check_key(&mut self, line: usize, key: &str) -> Option<&'static str> {
-        if let Some(known) = F::KEYS.iter().find(|known| **known == key) {
+        if let Some(known) = F::find(key) {
             return Some(known);
         }
-        let message = format!("There is no setting called \"{key}\"");
-        if let Some(known) = closest(key, F::KEYS) {
+        let message = format!("There is no {} \"{key}\"", F::KIND);
+        if let Some(known) = F::guess(key) {
             self.report(line, message, format!("Did you mean \"{known}\"?"));
             return Some(known);
         }
-        let help = F::hint(&key.to_lowercase()).map_or_else(
-            || format!("Remove this line. The settings are: {}", F::KEYS.join(", ")),
-            str::to_owned,
-        );
-        self.report(line, message, help);
+        self.report(line, message, F::unknown(&key.to_lowercase()));
         None
     }
 
@@ -187,10 +217,11 @@ pub(crate) struct Setting<'a> {
 }
 
 /// Splits `key = value`, and also `key: value` and `key value` if the key is a known one.
-pub(crate) fn split_setting<'a>(line: &'a str, keys: &[&str]) -> Option<Setting<'a>> {
-    let is_known = |key: &str| keys.iter().any(|known| key.eq_ignore_ascii_case(known));
+pub(crate) fn split_setting(line: &str, is_known: impl Fn(&str) -> bool) -> Option<Setting<'_>> {
+    let is_known_in_any_case =
+        |key: &str| is_known(key) || is_known(&key.to_lowercase()) || is_known(&key.to_uppercase());
     if let Some((key, value)) = line.split_once(':')
-        && is_known(key.trim())
+        && is_known_in_any_case(key.trim())
     {
         return Some(Setting {
             key: key.trim(),
@@ -206,7 +237,7 @@ pub(crate) fn split_setting<'a>(line: &'a str, keys: &[&str]) -> Option<Setting<
         });
     }
     let (key, value) = line.split_once(char::is_whitespace)?;
-    keys.contains(&key).then(|| Setting {
+    is_known(key).then(|| Setting {
         key,
         value: value.trim(),
         has_equals: false,

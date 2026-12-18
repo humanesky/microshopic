@@ -2,6 +2,14 @@
 ///
 /// `decimals` is how many decimals the currency has: 2 for USD, 0 for JPY.
 pub(crate) fn parse(text: &str, decimals: usize) -> Result<u64, String> {
+    match parse_or_free(text, decimals) {
+        Ok(0) => Err("The price must be more than zero".into()),
+        result => result,
+    }
+}
+
+/// Like [`parse`], but the price can be zero.
+pub(crate) fn parse_or_free(text: &str, decimals: usize) -> Result<u64, String> {
     let (whole, fraction) = text.split_once('.').unwrap_or((text, ""));
     let is_number = |part: &str| part.bytes().all(|byte| byte.is_ascii_digit());
     let has_right_decimals = if text.contains('.') {
@@ -19,11 +27,7 @@ pub(crate) fn parse(text: &str, decimals: usize) -> Result<u64, String> {
     }
 
     let digits = format!("{whole}{fraction:0<decimals$}");
-    match digits.parse() {
-        Ok(0) => Err("The price must be more than zero".into()),
-        Ok(amount) => Ok(amount),
-        Err(_) => Err("The price is too large".into()),
-    }
+    digits.parse().map_err(|_| "The price is too large".into())
 }
 
 /// Rewrites a price such as `$24` or `1.200,00` in the accepted form.

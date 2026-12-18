@@ -9,7 +9,7 @@ use std::{
 
 use image::{ImageFormat, RgbImage};
 
-pub const SHOP: &str = "name = \"Mug shop\"\ncurrency = \"USD\"\n";
+pub const SHOP: &str = "name = \"Mug shop\"\ncurrency = \"USD\"\n\n[shipping]\nUS = \"5.00\"\n";
 pub const PRODUCT: &str = "+++\nname = \"Mug\"\nprice = \"24.00\"\n+++\n\nA mug.\n";
 
 /// A picture with a red left half and a blue right half.
