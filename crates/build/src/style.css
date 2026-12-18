@@ -4,6 +4,9 @@
   --color-text: #1b1b1a;
   --color-muted: #5d5d59;
   --color-border: #d9d9d5;
+  --color-control: #82827d;
+  --color-button: #1b1b1a;
+  --color-button-text: #ffffff;
   --font-body: system-ui, sans-serif;
   --font-heading: var(--font-body);
   --font-heading-weight: 600;
@@ -29,7 +32,19 @@ body {
 }
 
 header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space);
   padding: calc(var(--space) * 1.5) 0;
+}
+
+[hidden],
+.js .item:not(.in-cart),
+.js .is-empty,
+html:not(.js) .empty,
+.notice:not(:target) {
+  display: none;
 }
 
 h1,
@@ -49,7 +64,10 @@ a {
   text-underline-offset: 0.2em;
 }
 
-a:focus-visible {
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
   outline: 2px solid currentcolor;
   outline-offset: 3px;
 }
@@ -120,6 +138,91 @@ img {
   border-radius: var(--radius);
   color: var(--color-text);
   font-size: 0.875em;
+}
+
+.button,
+input,
+select {
+  min-height: 2.75rem;
+  padding: 0.25em 0.75em;
+  border: 1px solid var(--color-control);
+  border-radius: var(--radius);
+  background: var(--color-background);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.button {
+  padding: 0.25em 1.5em;
+  border-color: var(--color-button);
+  background: var(--color-button);
+  color: var(--color-button-text);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.details form {
+  margin-top: var(--space);
+}
+
+.cart,
+.notice {
+  max-width: 40rem;
+}
+
+.notice {
+  padding: var(--space);
+  border: 1px solid var(--color-control);
+  border-radius: var(--radius);
+}
+
+.items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: grid;
+  grid-template-columns: 5rem minmax(0, 1fr) auto;
+  gap: var(--space);
+  align-items: center;
+  padding: var(--space) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.item input {
+  display: block;
+  width: 5rem;
+}
+
+.label,
+.note {
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.country label {
+  display: block;
+}
+
+.country select {
+  width: 100%;
+}
+
+.total {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Only for screen readers. */
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .gallery {

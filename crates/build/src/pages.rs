@@ -1,10 +1,11 @@
 use maud::{DOCTYPE, Html, html};
-use microshopic_core::{Shop, Status, render_description};
+use microshopic_core::{Country, MAX_QUANTITY, OTHER, Shop, Status, render_description};
 
 use crate::build::{Image, ListedProduct};
 
 /// How wide pictures are shown, so browsers can choose the right size. Matches `style.css`.
 const IN_GRID: &str = "(min-width: 72rem) 22rem, (min-width: 48rem) 33vw, 50vw";
+const IN_CART: &str = "5rem";
 const ON_PAGE: &str = "(min-width: 72rem) 42rem, (min-width: 48rem) 60vw, 100vw";
 
 /// What every page needs.
@@ -12,6 +13,8 @@ pub struct Context<'a> {
     pub shop: &'a Shop,
     /// Address of the stylesheet.
     pub style: &'a str,
+    /// Address of the script for the cart.
+    pub cart_script: &'a str,
 }
 
 /// The page that lists all products.
@@ -28,7 +31,13 @@ pub fn shop(context: &Context, products: &[ListedProduct]) -> String {
             }
         }
     };
-    layout(context, name, &html! { h1.shop-name { (name) } }, &content)
+    layout(
+        context,
+        name,
+        &html! { h1.shop-name { (name) } },
+        &content,
+        &html! {},
+    )
 }
 
 fn card(context: &Context, listed: &ListedProduct, is_lazy: bool) -> Html {
@@ -64,12 +73,112 @@ pub fn product(context: &Context, listed: &ListedProduct) -> String {
             div.details {
                 h1 { (product.name) }
                 (price(context, listed))
+                @if product.status == Status::Available {
+                    form action="/cart" {
+                        button.button name="add" value=(listed.checked.sku) { "Add to cart" }
+                    }
+                }
                 div.description { (Html::from_already_escaped(description)) }
             }
         }
     };
     let title = format!("{} - {}", product.name, context.shop.name);
-    layout(context, &title, &home_link(context), &content)
+    layout(context, &title, &home_link(context), &content, &html! {})
+}
+
+/// The cart is a form with every product that's for sale. Its script shows only what the customer
+/// has added. Without the script, it works as an order form.
+pub fn cart(context: &Context, products: &[ListedProduct]) -> String {
+    let currency = context.shop.currency;
+    let for_sale = products
+        .iter()
+        .filter(|listed| listed.checked.product.status == Status::Available);
+    let content = html! {
+        h1 { "Your cart" }
+        p #changed .notice {
+            "Something in the shop has changed since you filled your cart. Please check it and try again."
+        }
+        p #failed .notice {
+            "The payment page can't be opened right now. You haven't been charged. Please try again later."
+        }
+        p.empty { "Your cart is empty. " a href="/" { "See all products" } }
+        form.cart action="/checkout" method="post" data-currency=(currency.code())
+            data-divisor=(currency.divisor()) data-decimals=(currency.decimals()) {
+            ul.items {
+                @for listed in for_sale {
+                    (cart_item(context, listed))
+                }
+            }
+            p.note { "To remove a product, set its quantity to 0." }
+            p.country {
+                label for="country" { "Ship to" }
+                (country_list(context))
+            }
+            p.total hidden { "Total with shipping: " output name="total" {} }
+            button.button { "Check out" }
+            p.note { "You'll enter your address and pay on Stripe's secure page." }
+        }
+    };
+    let title = format!("Your cart - {}", context.shop.name);
+    let script = html! { script src=(context.cart_script) {} };
+    layout(context, &title, &home_link(context), &content, &script)
+}
+
+fn cart_item(context: &Context, listed: &ListedProduct) -> Html {
+    let product = &listed.checked.product;
+    let sku = &listed.checked.sku;
+    html! {
+        li.item data-sku=(sku) data-price=(product.price) {
+            div.frame {
+                @if let Some(main) = listed.images.first() {
+                    (picture(main, "", IN_CART, true))
+                }
+            }
+            div.about {
+                a href={ "/" (sku) } { (product.name) }
+                (price(context, listed))
+            }
+            label {
+                span.label { "Quantity" span.hidden { " of " (product.name) } }
+                input type="number" name={ "item-" (sku) } value="0" min="0" max=(MAX_QUANTITY)
+                    autocomplete="off";
+            }
+        }
+    }
+}
+
+fn country_list(context: &Context) -> Html {
+    let shipping = &context.shop.shipping;
+    let mut countries: Vec<(Country, u64)> = Country::all()
+        .filter_map(|country| Some((country, shipping.price(country)?)))
+        .collect();
+    countries.sort_by_key(|(country, _)| country.name());
+    let is_only_one = countries.len() == 1;
+    html! {
+        select #country name="country" required {
+            @if !is_only_one { option value="" { "Choose a country" } }
+            @for (country, price) in countries {
+                option value=(country.code()) data-price=(price) {
+                    (country.name())
+                    // With hundreds of countries, the price is easier to find in the total.
+                    @if !shipping.prices.contains_key(OTHER) {
+                        " (" (context.shop.currency.format(price)) ")"
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Where Stripe sends customers after they pay. The script empties the cart.
+pub fn thank_you(context: &Context) -> String {
+    let content = html! {
+        h1 { "Thank you for your order" }
+        p { "Your payment went through. " a href="/" { "Back to the shop" } }
+    };
+    let title = format!("Thank you - {}", context.shop.name);
+    let script = html! { script src=(context.cart_script) data-empty-cart {} };
+    layout(context, &title, &home_link(context), &content, &script)
 }
 
 pub fn not_found(context: &Context) -> String {
@@ -78,7 +187,7 @@ pub fn not_found(context: &Context) -> String {
         p { a href="/" { "See all products" } }
     };
     let title = format!("Page not found - {}", context.shop.name);
-    layout(context, &title, &home_link(context), &content)
+    layout(context, &title, &home_link(context), &content, &html! {})
 }
 
 fn home_link(context: &Context) -> Html {
@@ -117,7 +226,7 @@ fn picture(image: &Image, alt: &str, sizes: &str, is_lazy: bool) -> Html {
     }
 }
 
-fn layout(context: &Context, title: &str, header: &Html, content: &Html) -> String {
+fn layout(context: &Context, title: &str, header: &Html, content: &Html, script: &Html) -> String {
     let page = html! {
         (DOCTYPE)
         html lang="en" {
@@ -126,9 +235,10 @@ fn layout(context: &Context, title: &str, header: &Html, content: &Html) -> Stri
                 meta name="viewport" content="width=device-width, initial-scale=1";
                 title { (title) }
                 link rel="stylesheet" href=(context.style);
+                (script)
             }
             body {
-                header { (header) }
+                header { (header) a href="/cart" { "Cart" } }
                 main { (content) }
             }
         }

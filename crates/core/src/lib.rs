@@ -11,6 +11,9 @@ mod shipping;
 mod shop;
 mod suggest;
 
+/// The most of one product that a customer can order at once.
+pub const MAX_QUANTITY: u32 = 10;
+
 pub use country::Country;
 pub use currency::Currency;
 pub use description::render as render_description;

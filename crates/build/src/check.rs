@@ -14,7 +14,7 @@ const MAX_IMAGES: usize = 6;
 const MAX_IMAGE_MB: u64 = 5;
 
 /// Addresses of the Worker and of pages that aren't products.
-const RESERVED: [&str; 4] = ["404", "checkout", "index", "webhook"];
+const RESERVED: [&str; 6] = ["404", "cart", "checkout", "index", "thank-you", "webhook"];
 
 const SMALLER: &str = "Make it smaller and upload it again. 2000 pixels on the long side is enough";
 

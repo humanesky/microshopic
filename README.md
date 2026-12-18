@@ -2,7 +2,7 @@
 
 A tiny open-source shop for Cloudflare. Products live in the repo, a small Rust Worker creates Stripe Checkout Sessions, and Stripe keeps the sales records.
 
-> **Status: early development.** So far you can write products, check them and build the shop's pages, but there is no cart or checkout yet. This README describes the planned v1, and the name may still change.
+> **Status: early development.** Building a shop, the cart and checkout work, but there is no npm package yet and checkout hasn't been tested with real payments. This README describes the planned v1, and the name may still change.
 
 ## Scope
 
@@ -91,7 +91,7 @@ Below `[shipping]`, each line is a [two-letter country code](https://en.wikipedi
 - `OTHER` is the price for every country that isn't listed. Leave it out to ship only to the listed countries.
 - `"0"` means free shipping.
 
-Customers will choose their country in the cart, before they pay.
+Customers choose their country in the cart, and can then only enter an address in that country.
 
 ## Checking a shop
 
@@ -111,18 +111,28 @@ On GitHub Actions, the problems also show up on the lines they refer to.
 
 ## Building a shop
 
-`microshopic build` checks the shop, then writes it to the `.microshopic` folder:
+`microshopic build` checks the shop, then writes the website to the `.microshopic/site` folder:
 
 ```sh
 cargo run --release -- build examples/shop
 ```
 
-- `site/` has the shop page, a page for each product and the pictures. Pictures are turned the right way up and resized, and their metadata, such as the location, is removed.
-- `catalog.json` lists what is for sale, with prices in the currency's smallest unit. The Worker will use it at checkout.
+It has the shop page, a page for each product, the cart and the pictures. Pictures are turned the right way up and resized, and their metadata, such as the location, is removed.
 
-Hidden products are left out completely. Sold products keep their page but aren't in the catalog. If the check finds a problem, the earlier build is removed, so it can't be deployed by mistake.
+Hidden products are left out completely. Sold products keep their page but can't be bought. If the check finds a problem, the earlier build is removed, so it can't be deployed by mistake.
 
 The original pictures stay in your repo with their metadata. If the repo is public, remove the location from photos before you upload them.
+
+## Cart and checkout
+
+Customers can order up to 10 of each product. The cart is stored in their browser until they pay on Stripe's page. `site/catalog.json` lists what is for sale, and the Worker in `crates/worker` takes every name and price from it, never from the customer.
+
+The Worker needs a Stripe secret key as a Cloudflare secret named `STRIPE_SECRET_KEY`. Use a [sandbox](https://docs.stripe.com/sandboxes) key until you're ready to sell.
+
+Two limits to know about:
+
+- **Stock isn't counted.** Two customers can buy the same one-off item before you mark it as sold. Refund one of them in Stripe.
+- **Tax isn't calculated yet.** Customers pay the prices on your pages plus shipping.
 
 ## Themes
 
@@ -132,12 +142,13 @@ A theme is a single [Design Tokens (DTCG)](https://www.designtokens.org/) JSON f
 
 ## Development
 
-You need a stable Rust toolchain. CI runs these checks:
+You need a stable Rust toolchain with the `wasm32-unknown-unknown` target. CI runs these checks:
 
 ```sh
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
+cargo check -p microshopic-worker --target wasm32-unknown-unknown
 cargo run -- build examples/shop
 ```
 

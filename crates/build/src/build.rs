@@ -22,6 +22,7 @@ pub const OUTPUT: &str = ".microshopic";
 const ASSETS: &str = "_shop";
 
 const STYLE: &str = include_str!("style.css");
+const CART_SCRIPT: &str = include_str!("cart.js");
 
 /// A picture on the website.
 pub struct Image {
@@ -83,12 +84,16 @@ pub fn build(folder: &Path, shop: CheckedShop) -> io::Result<usize> {
         .collect::<io::Result<Vec<ListedProduct>>>()?;
 
     let style = output.add_asset(STYLE.as_bytes(), "css")?;
+    let cart_script = output.add_asset(CART_SCRIPT.as_bytes(), "js")?;
     let page = pages::Context {
         shop: &shop.shop,
         style: &style,
+        cart_script: &cart_script,
     };
     output.write("site/index.html", pages::shop(&page, &products))?;
     output.write("site/404.html", pages::not_found(&page))?;
+    output.write("site/cart.html", pages::cart(&page, &products))?;
+    output.write("site/thank-you.html", pages::thank_you(&page))?;
     for product in &products {
         let path = format!("site/{}.html", product.checked.sku);
         output.write(&path, pages::product(&page, product))?;
@@ -97,11 +102,15 @@ pub fn build(folder: &Path, shop: CheckedShop) -> io::Result<usize> {
 
     let for_sale: BTreeMap<&str, serde_json::Value> = products
         .iter()
-        .map(|product| &product.checked)
-        .filter(|checked| checked.product.status == Status::Available)
-        .map(|CheckedProduct { sku, product, .. }| {
-            let entry = json!({ "name": product.name, "price": product.price });
-            (sku.as_str(), entry)
+        .filter(|listed| listed.checked.product.status == Status::Available)
+        .map(|ListedProduct { checked, images }| {
+            let image = images.first().and_then(|image| image.sizes.last());
+            let entry = json!({
+                "name": checked.product.name,
+                "price": checked.product.price,
+                "image": image.map(|size| &size.url),
+            });
+            (checked.sku.as_str(), entry)
         })
         .collect();
     let catalog = json!({
@@ -109,7 +118,8 @@ pub fn build(folder: &Path, shop: CheckedShop) -> io::Result<usize> {
         "products": for_sale,
         "shipping": shop.shop.shipping.prices,
     });
-    output.write("catalog.json", catalog.to_string())?;
+    // The Worker reads it from the website. Everything in it is on the pages too.
+    output.write("site/catalog.json", catalog.to_string())?;
     Ok(products.len())
 }
 
@@ -129,12 +139,14 @@ fn sort_images(images: &mut Vec<String>) {
     }
 }
 
-/// The security policy allows only what the pages use: their own pictures and styles.
+/// The security policy allows only what the pages use: their own files, and sending the cart to
+/// the Worker, which redirects to Stripe.
 fn headers() -> String {
     format!(
         "/*
-  Content-Security-Policy: default-src 'none'; img-src 'self'; style-src 'self'; \
-base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'none'; img-src 'self'; script-src 'self'; \
+style-src 'self'; base-uri 'none'; form-action 'self' https://checkout.stripe.com; \
+frame-ancestors 'none'
   Referrer-Policy: strict-origin-when-cross-origin
   X-Content-Type-Options: nosniff
 
