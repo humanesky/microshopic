@@ -6,11 +6,31 @@ use pulldown_cmark::{
 
 use crate::{Problem, suggest::closest};
 
+/// Where a text comes from, for explaining problems in it.
+pub(crate) struct Source {
+    pub text: &'static str,
+    pub folder: &'static str,
+}
+
+pub(crate) const DESCRIPTION: Source = Source {
+    text: "the description",
+    folder: "the product's folder",
+};
+
 /// Turns a product's description into HTML.
 ///
 /// `image` returns the HTML for an image, given its path in the product's folder and its alt text.
 /// The description must come from a valid [`Product`](crate::Product).
 pub fn render(markdown: &str, image: impl Fn(&str, &str) -> String) -> String {
+    // The product's name is the page's only main heading.
+    to_html(markdown, one_lower, image)
+}
+
+pub(crate) fn to_html(
+    markdown: &str,
+    heading: impl Fn(HeadingLevel) -> HeadingLevel,
+    image: impl Fn(&str, &str) -> String,
+) -> String {
     let mut parser = Parser::new_ext(markdown, Options::empty());
     let mut events = Vec::new();
     while let Some(event) = parser.next() {
@@ -19,19 +39,18 @@ pub fn render(markdown: &str, image: impl Fn(&str, &str) -> String) -> String {
                 let alt = read_alt(&mut parser);
                 Event::InlineHtml(image(&image_path(&dest_url), &alt).into())
             }
-            // The product's name is the page's only main heading.
             Event::Start(Tag::Heading {
                 level,
                 id,
                 classes,
                 attrs,
             }) => Event::Start(Tag::Heading {
-                level: one_lower(level),
+                level: heading(level),
                 id,
                 classes,
                 attrs,
             }),
-            Event::End(TagEnd::Heading(level)) => Event::End(TagEnd::Heading(one_lower(level))),
+            Event::End(TagEnd::Heading(level)) => Event::End(TagEnd::Heading(heading(level))),
             other => other,
         });
     }
@@ -69,10 +88,15 @@ fn one_lower(level: HeadingLevel) -> HeadingLevel {
     }
 }
 
-/// Finds raw HTML, broken images and links that don't work in a product's description.
+/// Finds raw HTML, broken images and links that don't work in a text.
 ///
-/// `first_line` is the line of the file that the description starts on.
-pub(crate) fn check(markdown: &str, first_line: usize, images: &[String]) -> Vec<Problem> {
+/// `first_line` is the line of the file that the text starts on.
+pub(crate) fn check(
+    markdown: &str,
+    first_line: usize,
+    images: &[String],
+    source: &Source,
+) -> Vec<Problem> {
     let line_at = |offset: usize| {
         let before = markdown.bytes().take(offset);
         first_line + before.filter(|byte| *byte == b'\n').count()
@@ -90,7 +114,7 @@ pub(crate) fn check(markdown: &str, first_line: usize, images: &[String]) -> Vec
                     last_html_line = Some(line);
                     problems.push(Problem::new(
                         line,
-                        "HTML is not allowed in the description",
+                        format!("HTML is not allowed in {}", source.text),
                         "Use Markdown instead, for example **bold** or [link](https://example.com)",
                     ));
                 }
@@ -98,7 +122,7 @@ pub(crate) fn check(markdown: &str, first_line: usize, images: &[String]) -> Vec
             }
             Event::Code(_) | Event::Start(Tag::CodeBlock(_)) => understood.push(range),
             Event::Start(Tag::Image { dest_url, .. }) => {
-                if let Err((message, help)) = check_image(&dest_url, images) {
+                if let Err((message, help)) = check_image(&dest_url, images, source) {
                     problems.push(Problem::new(line_at(range.start), message, help));
                 }
                 understood.push(range);
@@ -159,12 +183,15 @@ fn image_path(url: &str) -> String {
     path.strip_prefix("./").unwrap_or(&path).to_owned()
 }
 
-fn check_image(url: &str, images: &[String]) -> Result<(), (String, String)> {
+fn check_image(url: &str, images: &[String], source: &Source) -> Result<(), (String, String)> {
     let is_remote = url.contains("://") || url.starts_with("//") || url.starts_with("data:");
     if is_remote {
         return Err((
             "Images from other websites can't be used".into(),
-            "Upload the image to the product's folder and use its file name".into(),
+            format!(
+                "Upload the image to {} and use its file name",
+                source.folder
+            ),
         ));
     }
 
@@ -181,10 +208,15 @@ fn check_image(url: &str, images: &[String]) -> Result<(), (String, String)> {
         .map(String::as_str);
     let known: Vec<&str> = images.iter().map(String::as_str).collect();
     let help = same_name.or_else(|| closest(path, &known)).map_or_else(
-        || "Upload it to the product's folder, or remove it from the description".to_owned(),
+        || {
+            format!(
+                "Upload it to {}, or remove it from {}",
+                source.folder, source.text
+            )
+        },
         |image| format!("Did you mean \"{image}\"?"),
     );
-    let message = format!("There is no image called \"{path}\" in the product's folder");
+    let message = format!("There is no image called \"{path}\" in {}", source.folder);
     Err((message, help))
 }
 
@@ -214,7 +246,7 @@ mod tests {
 
     fn lines_and_messages(markdown: &str) -> Vec<(usize, String, String)> {
         let images = ["main.jpg", "size chart.jpg", "details/Handle.JPG"].map(String::from);
-        check(markdown, 10, &images)
+        check(markdown, 10, &images, &DESCRIPTION)
             .into_iter()
             .map(|problem| (problem.line, problem.message, problem.help))
             .collect()

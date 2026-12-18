@@ -32,11 +32,76 @@ body {
 }
 
 header {
+  position: relative;
   display: flex;
-  justify-content: space-between;
   align-items: baseline;
-  gap: var(--space);
+  gap: calc(var(--space) * 1.5);
   padding: calc(var(--space) * 1.5) 0;
+}
+
+nav {
+  display: flex;
+  flex: 1;
+  justify-content: flex-end;
+  gap: calc(var(--space) * 1.25);
+  min-width: 8rem;
+}
+
+nav ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+nav a:not(:hover, [aria-current]),
+summary:not(:hover) {
+  text-decoration: none;
+}
+
+.menu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 calc(var(--space) * 1.25);
+  min-width: 0;
+}
+
+.menu > li {
+  max-width: 100%;
+}
+
+.has-menu .menu {
+  flex-wrap: nowrap;
+}
+
+.has-menu .menu > li {
+  flex: none;
+  max-width: none;
+}
+
+summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+.more ul {
+  position: absolute;
+  top: calc(100% - var(--space) * 0.75);
+  right: 0;
+  z-index: 1;
+  max-width: 100%;
+  padding: calc(var(--space) * 0.5) 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-background);
+}
+
+.more ul a {
+  display: block;
+  padding: calc(var(--space) * 0.5) var(--space);
 }
 
 [hidden],
@@ -65,6 +130,7 @@ a {
 }
 
 a:focus-visible,
+summary:focus-visible,
 button:focus-visible,
 input:focus-visible,
 select:focus-visible {
@@ -240,6 +306,10 @@ select {
   font-size: 1.75rem;
 }
 
+.text {
+  max-width: 65ch;
+}
+
 .description {
   margin-top: calc(var(--space) * 1.5);
   max-width: 65ch;
@@ -256,7 +326,8 @@ select {
   font-size: 1rem;
 }
 
-.description pre {
+.description pre,
+.text pre {
   overflow-x: auto;
 }
 

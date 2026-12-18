@@ -2,7 +2,7 @@
 
 A tiny open-source shop for Cloudflare. Products live in the repo, a small Rust Worker creates Stripe Checkout Sessions, and Stripe keeps the sales records.
 
-> **Status: early development.** Building a shop, the cart and checkout work, but there is no npm package yet and checkout hasn't been tested with real payments. This README describes the planned v1, and the name may still change.
+> **Status: early development.** Building a shop, the cart and checkout work, but there is no npm package yet and checkout has only been tested in a Stripe sandbox. This README describes the planned v1, and the name may still change.
 
 ## Scope
 
@@ -30,7 +30,7 @@ You won't need to fork this repo to run a shop. Your shop will be its own small 
 
 | Your shop repo | The `microshopic` package |
 |---|---|
-| `shop.toml`, `products/` and your own themes | Build tool, page layout, Worker and built-in themes |
+| `shop.toml`, `products/`, `pages/` and your own themes | Build tool, page layout, Worker and built-in themes |
 | `package.json` and `wrangler.jsonc`, which connect the two | Prebuilt, so you don't need Rust |
 
 **To install**, use the "Deploy to Cloudflare" button, which copies the template to your GitHub or GitLab account. Add your Stripe key, then edit your products. You can also copy the template yourself and deploy it with Wrangler from anywhere.
@@ -69,6 +69,24 @@ The settings are [TOML](https://toml.io/), with each setting on its own line.
 The folder name is the product's SKU and its address, so it can only have lowercase letters a-z, numbers and single hyphens. Pictures go in the same folder or its subfolders: at most 6 per product, as JPEG or PNG, up to 5 MB and 64 megapixels each.
 
 The description is Markdown without HTML. It can show a picture from the product's folder with `![What it shows](photo.jpg)`. Links start with `https://`, `http://`, `mailto:` or `tel:`, or with `/` for a page of the shop, such as `/blue-mug`.
+
+## Pages
+
+Each Markdown file in the `pages` folder becomes a page with a link in the menu at the top. Every shop needs these three:
+
+| File | What to write |
+|---|---|
+| `about.md` | Who runs the shop and how to contact you |
+| `privacy.md` | What you do with customers' personal data |
+| `terms.md` | Your terms of sale: who sells, payment, delivery, returns and refunds |
+
+You can add more, such as `shipping_and_returns.md`. The file name becomes the link, with spaces instead of underscores and a capital first letter: "Shipping and returns". The address is `/shipping-and-returns`.
+
+The menu shows About, Privacy and Terms first, then the other pages alphabetically. Links that don't fit on the screen move under "More…".
+
+Pages are only text, without `+++` settings. If a page doesn't have its own `# Heading`, it gets its name as the heading. Pictures go in the same folder, and the same Markdown rules apply as for product descriptions. The `pages` folder can't have subfolders, and a `README.md` in it is ignored.
+
+The texts in `examples/shop/pages` are examples, not legal advice. What you have to tell customers depends on where you sell.
 
 ## Shop settings
 
@@ -117,7 +135,7 @@ On GitHub Actions, the problems also show up on the lines they refer to.
 cargo run --release -- build examples/shop
 ```
 
-It has the shop page, a page for each product, the cart and the pictures. Pictures are turned the right way up and resized, and their metadata, such as the location, is removed.
+It has the shop page, a page for each product, the cart, your own pages and the pictures. Pictures are turned the right way up and resized, and their metadata, such as the location, is removed.
 
 Hidden products are left out completely. Sold products keep their page but can't be bought. If the check finds a problem, the earlier build is removed, so it can't be deployed by mistake.
 

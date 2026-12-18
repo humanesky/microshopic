@@ -2,6 +2,7 @@
 
 mod build;
 mod check;
+mod check_pages;
 mod files;
 mod pages;
 mod picture;

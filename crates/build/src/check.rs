@@ -4,6 +4,7 @@ use microshopic_core::{Currency, InvalidShop, Problem, Product, Shop, parse_prod
 use rayon::prelude::*;
 
 use crate::{
+    check_pages::{CheckedPages, check_pages},
     files,
     picture::{Picture, Unusable},
     report::{Finding, Report, count},
@@ -14,7 +15,7 @@ const MAX_IMAGES: usize = 6;
 const MAX_IMAGE_MB: u64 = 5;
 
 /// Addresses of the Worker and of pages that aren't products.
-const RESERVED: [&str; 6] = ["404", "cart", "checkout", "index", "thank-you", "webhook"];
+pub const RESERVED: [&str; 6] = ["404", "cart", "checkout", "index", "thank-you", "webhook"];
 
 const SMALLER: &str = "Make it smaller and upload it again. 2000 pixels on the long side is enough";
 
@@ -27,6 +28,7 @@ const UNSUPPORTED_IMAGES: [&str; 10] = [
 pub struct CheckedShop {
     pub shop: Shop,
     pub products: Vec<CheckedProduct>,
+    pub pages: CheckedPages,
 }
 
 pub struct CheckedProduct {
@@ -46,9 +48,14 @@ pub fn check(folder: &Path) -> io::Result<(Report, Option<CheckedShop>)> {
     let mut report = Report::default();
     let (shop, currency) = check_shop(folder, &mut report)?;
     let products = check_products(folder, currency, &mut report)?;
+    let pages = check_pages(folder, &products, &mut report)?;
     let shop = shop
         .filter(|_| report.findings.is_empty())
-        .map(|shop| CheckedShop { shop, products });
+        .map(|shop| CheckedShop {
+            shop,
+            products,
+            pages,
+        });
     Ok((report, shop))
 }
 
@@ -165,13 +172,7 @@ fn check_product(
         report.add(&path, "This product has no product.md file", help);
     }
 
-    let findings = images
-        .par_iter()
-        .map(|image| check_image(folder, &format!("{path}/{image}")))
-        .collect::<io::Result<Vec<Report>>>()?;
-    for image in findings {
-        report.findings.extend(image.findings);
-    }
+    check_images(folder, &path, &images, report)?;
     if images.len() > MAX_IMAGES {
         let message = format!(
             "This product has {} images, but the most allowed is {MAX_IMAGES}",
@@ -217,6 +218,22 @@ fn to_sku(name: &str) -> String {
         .map(str::to_lowercase)
         .collect();
     words.join("-")
+}
+
+pub fn check_images(
+    folder: &Path,
+    path: &str,
+    images: &[String],
+    report: &mut Report,
+) -> io::Result<()> {
+    let reports = images
+        .par_iter()
+        .map(|image| check_image(folder, &format!("{path}/{image}")))
+        .collect::<io::Result<Vec<Report>>>()?;
+    for image in reports {
+        report.findings.extend(image.findings);
+    }
+    Ok(())
 }
 
 fn check_image(folder: &Path, path: &str) -> io::Result<Report> {
@@ -279,16 +296,16 @@ fn check_image(folder: &Path, path: &str) -> io::Result<Report> {
     Ok(report)
 }
 
-fn is_markdown(extension: &str) -> bool {
+pub fn is_markdown(extension: &str) -> bool {
     matches!(extension, "md" | "markdown")
 }
 
-fn is_image(extension: &str) -> bool {
+pub fn is_image(extension: &str) -> bool {
     IMAGES.contains(&extension) || UNSUPPORTED_IMAGES.contains(&extension)
 }
 
 /// Splits a file name into its stem and its extension in lower case.
-fn split_extension(name: &str) -> (&str, String) {
+pub fn split_extension(name: &str) -> (&str, String) {
     name.rsplit_once('.')
         .map_or((name, String::new()), |(stem, extension)| {
             (stem, extension.to_lowercase())
@@ -296,7 +313,7 @@ fn split_extension(name: &str) -> (&str, String) {
 }
 
 /// Reads a text file. Reports it and returns `None` if it's missing or isn't text.
-fn read_text(folder: &Path, path: &str, report: &mut Report) -> io::Result<Option<String>> {
+pub fn read_text(folder: &Path, path: &str, report: &mut Report) -> io::Result<Option<String>> {
     let Some(bytes) = files::read(&folder.join(path))? else {
         report.add(
             path,
@@ -317,7 +334,7 @@ fn read_text(folder: &Path, path: &str, report: &mut Report) -> io::Result<Optio
     Ok(text)
 }
 
-fn add_problems(path: &str, problems: Vec<Problem>, report: &mut Report) {
+pub fn add_problems(path: &str, problems: Vec<Problem>, report: &mut Report) {
     report
         .findings
         .extend(problems.into_iter().map(|problem| Finding {

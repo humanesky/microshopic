@@ -1,7 +1,12 @@
 use maud::{DOCTYPE, Html, html};
-use microshopic_core::{Country, MAX_QUANTITY, OTHER, Shop, Status, render_description};
+use microshopic_core::{
+    Country, MAX_QUANTITY, OTHER, Shop, Status, render_description, render_page,
+};
 
-use crate::build::{Image, ListedProduct};
+use crate::{
+    build::{Image, ListedProduct},
+    check_pages::CheckedPage,
+};
 
 /// How wide pictures are shown, so browsers can choose the right size. Matches `style.css`.
 const IN_GRID: &str = "(min-width: 72rem) 22rem, (min-width: 48rem) 33vw, 50vw";
@@ -15,6 +20,10 @@ pub struct Context<'a> {
     pub style: &'a str,
     /// Address of the script for the cart.
     pub cart_script: &'a str,
+    /// Address of the script for the menu.
+    pub menu_script: &'a str,
+    /// Pages to link to in the menu.
+    pub pages: &'a [CheckedPage],
 }
 
 /// The page that lists all products.
@@ -58,10 +67,7 @@ fn card(context: &Context, listed: &ListedProduct, is_lazy: bool) -> Html {
 pub fn product(context: &Context, listed: &ListedProduct) -> String {
     let product = &listed.checked.product;
     let description = render_description(&product.description, |path, alt| {
-        let image = listed.images.iter().find(|image| image.path == path);
-        image.map_or_else(String::new, |image| {
-            picture(image, alt, ON_PAGE, true).into_string()
-        })
+        find_picture(&listed.images, path, alt)
     });
     let content = html! {
         article.product {
@@ -181,6 +187,24 @@ pub fn thank_you(context: &Context) -> String {
     layout(context, &title, &home_link(context), &content, &script)
 }
 
+/// A page such as "About".
+pub fn text(context: &Context, page: &CheckedPage, images: &[Image]) -> String {
+    let content = render_page(&page.markdown, &page.title, |path, alt| {
+        find_picture(images, path, alt)
+    });
+    let content = html! { div.text { (Html::from_already_escaped(content)) } };
+    let title = format!("{} - {}", page.title, context.shop.name);
+    layout(context, &title, &home_link(context), &content, &html! {})
+}
+
+/// The HTML for an image in a text.
+fn find_picture(images: &[Image], path: &str, alt: &str) -> String {
+    let image = images.iter().find(|image| image.path == path);
+    image.map_or_else(String::new, |image| {
+        picture(image, alt, ON_PAGE, true).into_string()
+    })
+}
+
 pub fn not_found(context: &Context) -> String {
     let content = html! {
         h1 { "Page not found" }
@@ -238,10 +262,36 @@ fn layout(context: &Context, title: &str, header: &Html, content: &Html, script:
                 (script)
             }
             body {
-                header { (header) a href="/cart" { "Cart" } }
+                header {
+                    (header)
+                    (menu(context))
+                }
+                // Right here, so the menu is ready before the page is shown.
+                script src=(context.menu_script) {}
                 main { (content) }
             }
         }
     };
     page.into_string()
+}
+
+/// Links to all pages. The script moves the ones that don't fit under "More…". Without the script,
+/// the links wrap onto more lines.
+fn menu(context: &Context) -> Html {
+    html! {
+        nav {
+            ul.menu {
+                @for page in context.pages {
+                    li { a href={ "/" (page.slug) } { (page.title) } }
+                }
+                li.more hidden {
+                    details {
+                        summary { "More…" }
+                        ul {}
+                    }
+                }
+            }
+            a href="/cart" { "Cart" }
+        }
+    }
 }

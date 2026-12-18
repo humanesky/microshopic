@@ -270,6 +270,9 @@ fn reports_files_that_are_not_text() {
 fn adds_annotations_on_github() {
     let shop = TestShop::new("annotations");
     shop.write("shop/shop.toml", SHOP);
+    for page in ["about", "privacy", "terms"] {
+        shop.write(&format!("shop/pages/{page}.md"), "Text");
+    }
     shop.write(
         "shop/products/mug/product.md",
         PRODUCT.replace("\"24.00\"", "100%"),
@@ -353,4 +356,100 @@ fn the_example_shop_is_valid() {
     let shop = TestShop::new("example");
     let (code, text) = result(&shop.command().arg(example).output().unwrap());
     assert_eq!(code, 0, "{text}");
+}
+
+#[test]
+fn explains_missing_pages() {
+    let shop = TestShop::new("pages-missing");
+    for page in ["about", "privacy", "terms"] {
+        shop.remove(&format!("pages/{page}.md"));
+    }
+    fs::remove_dir(shop.0.join("pages")).unwrap();
+    let message = "Every shop needs this page";
+    shop.assert_problems(&[
+        [
+            "pages/about.md",
+            message,
+            "Add a file called about.md to the pages folder and write there who runs the shop and how \
+             to contact you",
+        ],
+        [
+            "pages/privacy.md",
+            message,
+            "Add a file called privacy.md to the pages folder and write there what you do with \
+             customers' personal data",
+        ],
+        [
+            "pages/terms.md",
+            message,
+            "Add a file called terms.md to the pages folder and write there your terms of sale, such as \
+             delivery and returns",
+        ],
+    ]);
+}
+
+#[test]
+fn explains_wrong_page_names() {
+    let names = "Page names can only have letters a-z, numbers, hyphens and single underscores, \
+                 and must end in .md";
+    for (number, (file, message, help)) in [
+        ("our story.md", names, "Rename the file to our_story.md"),
+        ("faq.markdown", names, "Rename the file to faq.md"),
+        (
+            "cart.md",
+            "A page can't be called cart, because the shop uses that address",
+            "Rename the file, for example to cart_page.md",
+        ),
+        (
+            "mug.md",
+            "This page and a product both have the address /mug",
+            "Rename this file or the folder products/mug",
+        ),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let shop = TestShop::new(&format!("page-names-{number}"));
+        shop.write(&format!("pages/{file}"), "Text");
+        shop.assert_problems(&[[&format!("pages/{file}"), message, help]]);
+    }
+}
+
+#[test]
+fn explains_pages_with_the_same_address() {
+    let shop = TestShop::new("page-addresses");
+    shop.write("pages/our-story.md", "Text");
+    shop.write("pages/our_story.md", "Text");
+    shop.write("products/about/product.md", PRODUCT);
+    shop.assert_problems(&[
+        [
+            "pages/about.md",
+            "This page and a product both have the address /about",
+            "Rename the folder products/about, because every shop needs this page",
+        ],
+        [
+            "pages/our_story.md",
+            "Two pages have the address /our-story",
+            "Rename or remove one of the files",
+        ],
+    ]);
+}
+
+#[test]
+fn checks_the_content_of_pages() {
+    let shop = TestShop::new("page-content");
+    shop.write("pages/about.md", "# Us\n\n![Me](me.jpg)\n");
+    shop.write("pages/more/faq.md", "Text");
+    shop.write("pages/terms.md", "");
+    shop.write("pages/us.jpg", b"not a picture");
+    let (code, text) = result(&shop.command().output().unwrap());
+    assert_eq!(code, 1);
+    for expected in [
+        "pages/about.md, line 3\n  There is no image called \"me.jpg\" in the pages folder\n",
+        "pages/more\n  The pages folder can't have other folders in it\n",
+        "pages/terms.md, line 1\n  This page is empty\n",
+        "pages/us.jpg\n",
+    ] {
+        assert!(text.contains(expected), "{expected}\n{text}");
+    }
 }
