@@ -11,7 +11,7 @@ use sha2::{Digest, Sha256};
 
 use crate::{
     check::{CheckedProduct, CheckedShop},
-    files, pages,
+    check_pages, files, pages,
     picture::Picture,
 };
 
@@ -23,6 +23,7 @@ const ASSETS: &str = "_shop";
 
 const STYLE: &str = include_str!("style.css");
 const CART_SCRIPT: &str = include_str!("cart.js");
+const MENU_SCRIPT: &str = include_str!("menu.js");
 
 /// A picture on the website.
 pub struct Image {
@@ -85,10 +86,18 @@ pub fn build(folder: &Path, shop: CheckedShop) -> io::Result<usize> {
 
     let style = output.add_asset(STYLE.as_bytes(), "css")?;
     let cart_script = output.add_asset(CART_SCRIPT.as_bytes(), "js")?;
+    let menu_script = output.add_asset(MENU_SCRIPT.as_bytes(), "js")?;
+    let page_folder = folder.join(check_pages::FOLDER);
+    let page_images = shop.pages.images.par_iter();
+    let page_images = page_images
+        .map(|path| output.add_image(&page_folder, path))
+        .collect::<io::Result<Vec<Image>>>()?;
     let page = pages::Context {
         shop: &shop.shop,
         style: &style,
         cart_script: &cart_script,
+        menu_script: &menu_script,
+        pages: &shop.pages.pages,
     };
     output.write("site/index.html", pages::shop(&page, &products))?;
     output.write("site/404.html", pages::not_found(&page))?;
@@ -97,6 +106,10 @@ pub fn build(folder: &Path, shop: CheckedShop) -> io::Result<usize> {
     for product in &products {
         let path = format!("site/{}.html", product.checked.sku);
         output.write(&path, pages::product(&page, product))?;
+    }
+    for text in &shop.pages.pages {
+        let path = format!("site/{}.html", text.slug);
+        output.write(&path, pages::text(&page, text, &page_images))?;
     }
     output.write("site/_headers", headers())?;
 

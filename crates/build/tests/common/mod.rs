@@ -40,6 +40,9 @@ impl TestShop {
         let shop = Self(folder);
         shop.write("shop.toml", SHOP);
         shop.write("products/mug/product.md", PRODUCT);
+        for page in ["about", "privacy", "terms"] {
+            shop.write(&format!("pages/{page}.md"), "Text");
+        }
         shop
     }
 

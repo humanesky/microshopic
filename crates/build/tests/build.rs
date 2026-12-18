@@ -94,8 +94,8 @@ fn builds_pages_and_the_catalog() {
     let assets = fs::read_dir(shop.0.join(".microshopic/site/_shop")).unwrap();
     assert_eq!(
         assets.count(),
-        2,
-        "only the style and the script, not the hidden picture"
+        3,
+        "only the style and two scripts, not the hidden picture"
     );
     assert_eq!(
         shop.read("site/catalog.json"),
@@ -294,4 +294,37 @@ fn checking_does_not_write_anything() {
     let shop = TestShop::new("check-only");
     shop.assert_fine();
     assert!(!shop.exists(""));
+}
+
+#[test]
+fn builds_pages_with_links_in_the_menu() {
+    let shop = TestShop::new("build-pages");
+    shop.write("pages/Shipping_and_returns.md", "Hi ![Us](us.jpg)");
+    shop.write("pages/FAQ.md", "# Questions");
+    shop.write("pages/README.md", "Notes");
+    shop.write("pages/us.jpg", jpeg());
+    shop.build();
+
+    let menu = "<li><a href=\"/about\">About</a></li>\
+        <li><a href=\"/privacy\">Privacy</a></li>\
+        <li><a href=\"/terms\">Terms</a></li>\
+        <li><a href=\"/faq\">FAQ</a></li>\
+        <li><a href=\"/shipping-and-returns\">Shipping\u{a0}and\u{a0}returns</a></li>";
+    for page in ["index", "mug", "cart", "404", "about"] {
+        let html = shop.read(&format!("site/{page}.html"));
+        assert!(html.contains(menu), "{html}");
+    }
+    assert!(!shop.exists("site/readme.html"));
+    assert!(shop.read("site/faq.html").contains("<h1>Questions</h1>"));
+    let html = shop.read("site/shipping-and-returns.html");
+    assert!(
+        html.contains("<h1>Shipping\u{a0}and\u{a0}returns</h1>"),
+        "{html}"
+    );
+    let image = between(between(&html, "<img", ">"), "src=\"/_shop/", "\"").to_owned();
+    assert!(html.contains("alt=\"Us\""), "{html}");
+    assert!(
+        image.ends_with(".jpg") && shop.exists(&format!("site/_shop/{image}")),
+        "{image}"
+    );
 }

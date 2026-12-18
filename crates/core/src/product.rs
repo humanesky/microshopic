@@ -75,7 +75,12 @@ pub fn parse_product(
     let start = layout.description + skipped;
     let description: Vec<&str> = lines.iter().skip(start).copied().collect();
     let description = description.join("\n").trim_end().to_owned();
-    problems.extend(description::check(&description, start + 1, images));
+    problems.extend(description::check(
+        &description,
+        start + 1,
+        images,
+        &description::DESCRIPTION,
+    ));
 
     match reader.fields {
         ProductFields {

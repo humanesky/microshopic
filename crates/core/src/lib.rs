@@ -3,6 +3,7 @@
 mod country;
 mod currency;
 mod description;
+mod page;
 mod price;
 mod problem;
 mod product;
@@ -17,6 +18,7 @@ pub const MAX_QUANTITY: u32 = 10;
 pub use country::Country;
 pub use currency::Currency;
 pub use description::render as render_description;
+pub use page::{check_page, render_page};
 pub use problem::Problem;
 pub use product::{Product, Status, parse_product};
 pub use shipping::{OTHER, Shipping};
