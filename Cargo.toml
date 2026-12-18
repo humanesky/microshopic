@@ -17,3 +17,7 @@ expect_used = "deny"
 panic = "deny"
 indexing_slicing = "deny"
 string_slice = "deny"
+
+# Pictures take very long to process without optimization.
+[profile.dev.package."*"]
+opt-level = 2

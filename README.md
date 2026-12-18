@@ -2,7 +2,7 @@
 
 A tiny open-source shop for Cloudflare. Products live in the repo, a small Rust Worker creates Stripe Checkout Sessions, and Stripe keeps the sales records.
 
-> **Status: early development.** So far you can write products and check them, but there is no shop to run yet. This README describes the planned v1, and the name may still change.
+> **Status: early development.** So far you can write products, check them and build the shop's pages, but there is no cart or checkout yet. This README describes the planned v1, and the name may still change.
 
 ## Scope
 
@@ -66,9 +66,9 @@ Hand-thrown stoneware, 350 ml. Dishwasher safe.
 
 The settings are [TOML](https://toml.io/), with each setting on its own line.
 
-The folder name is the product's SKU and its address, so it can only have lowercase letters a-z, numbers and single hyphens. Pictures go in the same folder or its subfolders: at most 6 per product, as JPEG or PNG, up to 5 MB each.
+The folder name is the product's SKU and its address, so it can only have lowercase letters a-z, numbers and single hyphens. Pictures go in the same folder or its subfolders: at most 6 per product, as JPEG or PNG, up to 5 MB and 64 megapixels each.
 
-The description is Markdown without HTML. It can show a picture from the product's folder with `![What it shows](photo.jpg)`.
+The description is Markdown without HTML. It can show a picture from the product's folder with `![What it shows](photo.jpg)`. Links start with `https://`, `http://`, `mailto:` or `tel:`, or with `/` for a page of the shop, such as `/blue-mug`.
 
 ## Shop settings
 
@@ -97,7 +97,24 @@ products/blue-mug/product.md, line 3
 
 On GitHub Actions, the problems also show up on the lines they refer to.
 
+## Building a shop
+
+`microshopic build` checks the shop, then writes it to the `.microshopic` folder:
+
+```sh
+cargo run --release -- build examples/shop
+```
+
+- `site/` has the shop page, a page for each product and the pictures. Pictures are turned the right way up and resized, and their metadata, such as the location, is removed.
+- `catalog.json` lists what is for sale, with prices in the currency's smallest unit. The Worker will use it at checkout.
+
+Hidden products are left out completely. Sold products keep their page but aren't in the catalog. If the check finds a problem, the earlier build is removed, so it can't be deployed by mistake.
+
+The original pictures stay in your repo with their metadata. If the repo is public, remove the location from photos before you upload them.
+
 ## Themes
+
+> Planned. For now, every shop has the same default style.
 
 A theme is a single [Design Tokens (DTCG)](https://www.designtokens.org/) JSON file that sets colors, fonts, spacing and similar values. Remote fonts are listed in the same file and can load only from hosts allowed in `shop.toml`.
 
@@ -109,7 +126,7 @@ You need a stable Rust toolchain. CI runs these checks:
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
-cargo run -- check examples/shop
+cargo run -- build examples/shop
 ```
 
 ## License

@@ -1,9 +1,11 @@
 use std::{io, path::Path};
 
-use microshopic_core::{Currency, InvalidShop, Problem, parse_product, parse_shop};
+use microshopic_core::{Currency, InvalidShop, Problem, Product, Shop, parse_product, parse_shop};
+use rayon::prelude::*;
 
 use crate::{
     files,
+    picture::{Picture, Unusable},
     report::{Finding, Report, count},
 };
 
@@ -11,43 +13,71 @@ const MAX_PRODUCTS: usize = 20;
 const MAX_IMAGES: usize = 6;
 const MAX_IMAGE_MB: u64 = 5;
 
-/// Addresses that the Worker uses.
-const RESERVED: [&str; 2] = ["checkout", "webhook"];
+/// Addresses of the Worker and of pages that aren't products.
+const RESERVED: [&str; 4] = ["404", "checkout", "index", "webhook"];
+
+const SMALLER: &str = "Make it smaller and upload it again. 2000 pixels on the long side is enough";
 
 const IMAGES: [&str; 3] = ["jpg", "jpeg", "png"];
 const UNSUPPORTED_IMAGES: [&str; 10] = [
     "heic", "heif", "webp", "avif", "gif", "svg", "tif", "tiff", "bmp", "raw",
 ];
 
-/// Checks a whole shop. Fails only if a file or folder can't be read.
-pub fn check(folder: &Path) -> io::Result<Report> {
+/// A shop without any problems.
+pub struct CheckedShop {
+    pub shop: Shop,
+    pub products: Vec<CheckedProduct>,
+}
+
+pub struct CheckedProduct {
+    pub sku: String,
+    pub product: Product,
+    /// Paths in the product's folder.
+    pub images: Vec<String>,
+}
+
+/// Checks a whole shop, and returns it if everything is fine. Fails only if a file or folder
+/// can't be read.
+pub fn check(folder: &Path) -> io::Result<(Report, Option<CheckedShop>)> {
     if !folder.is_dir() {
         let message = format!("there is no folder called {}", folder.display());
         return Err(io::Error::new(io::ErrorKind::NotFound, message));
     }
     let mut report = Report::default();
-    let currency = check_shop(folder, &mut report)?;
-    check_products(folder, currency, &mut report)?;
-    Ok(report)
+    let (shop, currency) = check_shop(folder, &mut report)?;
+    let products = check_products(folder, currency, &mut report)?;
+    let shop = shop
+        .filter(|_| report.findings.is_empty())
+        .map(|shop| CheckedShop { shop, products });
+    Ok((report, shop))
 }
 
-/// Returns the shop's currency. If it's unknown, returns one that accepts whole prices and
-/// prices with two decimals, so products don't get misleading problems.
-fn check_shop(folder: &Path, report: &mut Report) -> io::Result<Currency> {
+/// Returns the shop and its currency. If the currency is unknown, returns one that accepts whole
+/// prices and prices with two decimals, so products don't get misleading problems.
+fn check_shop(folder: &Path, report: &mut Report) -> io::Result<(Option<Shop>, Currency)> {
     let path = "shop.toml";
     let Some(source) = read_text(folder, path, report)? else {
-        return Ok(Currency::USD);
+        return Ok((None, Currency::USD));
     };
     match parse_shop(&source) {
-        Ok(shop) => Ok(shop.currency),
+        Ok(shop) => {
+            let currency = shop.currency;
+            Ok((Some(shop), currency))
+        }
         Err(InvalidShop { currency, problems }) => {
             add_problems(path, problems, report);
-            Ok(currency.unwrap_or(Currency::USD))
+            Ok((None, currency.unwrap_or(Currency::USD)))
         }
     }
 }
 
-fn check_products(folder: &Path, currency: Currency, report: &mut Report) -> io::Result<()> {
+/// Returns the products whose product.md file is fine.
+fn check_products(
+    folder: &Path,
+    currency: Currency,
+    report: &mut Report,
+) -> io::Result<Vec<CheckedProduct>> {
+    let mut checked = Vec::new();
     let products = folder.join("products");
     if !products.is_dir() {
         report.add(
@@ -55,13 +85,13 @@ fn check_products(folder: &Path, currency: Currency, report: &mut Report) -> io:
             "The products folder is missing",
             "Add your first product as products/blue-mug/product.md",
         );
-        return Ok(());
+        return Ok(checked);
     }
 
     for entry in files::list(&products)? {
         if entry.is_folder {
             report.products += 1;
-            check_product(folder, &entry.name, currency, report)?;
+            checked.extend(check_product(folder, &entry.name, currency, report)?);
         } else {
             check_loose_file(&entry.name, report);
         }
@@ -75,7 +105,7 @@ fn check_products(folder: &Path, currency: Currency, report: &mut Report) -> io:
         let extra = count(report.products - MAX_PRODUCTS, "product folder");
         report.add("products", message, format!("Remove {extra}"));
     }
-    Ok(())
+    Ok(checked)
 }
 
 /// Reports product files and images that aren't in a product's folder, because they would
@@ -105,8 +135,9 @@ fn check_product(
     sku: &str,
     currency: Currency,
     report: &mut Report,
-) -> io::Result<()> {
+) -> io::Result<Option<CheckedProduct>> {
     let path = format!("products/{sku}");
+    let mut product = None;
     check_sku(sku, &path, report);
 
     let files = files::list_all(&folder.join(&path))?;
@@ -118,10 +149,11 @@ fn check_product(
 
     if files.iter().any(|file| file == "product.md") {
         let path = format!("{path}/product.md");
-        if let Some(source) = read_text(folder, &path, report)?
-            && let Err(problems) = parse_product(&source, currency, &images)
-        {
-            add_problems(&path, problems, report);
+        if let Some(source) = read_text(folder, &path, report)? {
+            match parse_product(&source, currency, &images) {
+                Ok(valid) => product = Some(valid),
+                Err(problems) => add_problems(&path, problems, report),
+            }
         }
     } else {
         let is_product =
@@ -133,8 +165,12 @@ fn check_product(
         report.add(&path, "This product has no product.md file", help);
     }
 
-    for image in &images {
-        check_image(folder, &format!("{path}/{image}"), report)?;
+    let findings = images
+        .par_iter()
+        .map(|image| check_image(folder, &format!("{path}/{image}")))
+        .collect::<io::Result<Vec<Report>>>()?;
+    for image in findings {
+        report.findings.extend(image.findings);
     }
     if images.len() > MAX_IMAGES {
         let message = format!(
@@ -144,7 +180,11 @@ fn check_product(
         let extra = count(images.len() - MAX_IMAGES, "image");
         report.add(&path, message, format!("Remove {extra}"));
     }
-    Ok(())
+    Ok(product.map(|product| CheckedProduct {
+        sku: sku.to_owned(),
+        product,
+        images,
+    }))
 }
 
 /// The folder's name becomes the product's address, so it has to work in a URL.
@@ -179,7 +219,8 @@ fn to_sku(name: &str) -> String {
     words.join("-")
 }
 
-fn check_image(folder: &Path, path: &str, report: &mut Report) -> io::Result<()> {
+fn check_image(folder: &Path, path: &str) -> io::Result<Report> {
+    let mut report = Report::default();
     let (size, start) = files::peek(&folder.join(path))?;
     let extension = split_extension(path).1;
 
@@ -212,10 +253,30 @@ fn check_image(folder: &Path, path: &str, report: &mut Report) -> io::Result<()>
                 tenths / 10,
                 tenths % 10
             ),
-            "Make it smaller and upload it again. 2000 pixels on the long side is enough",
+            SMALLER,
         );
     }
-    Ok(())
+    if !report.findings.is_empty() {
+        return Ok(report);
+    }
+
+    // Open it fully, so that a checked shop can always be built.
+    let file = folder.join(path);
+    match Picture::open(&file).map_err(|error| files::at(&file, &error))? {
+        Ok(_) => {}
+        Err(Unusable::TooLarge(width, height)) => report.add(
+            path,
+            format!("This image is too large: {width} x {height} pixels"),
+            SMALLER,
+        ),
+        Err(Unusable::Damaged) => report.add(
+            path,
+            "This image can't be opened",
+            "It may be damaged or only partly uploaded. Export it again as JPEG or PNG and \
+             upload it again",
+        ),
+    }
+    Ok(report)
 }
 
 fn is_markdown(extension: &str) -> bool {

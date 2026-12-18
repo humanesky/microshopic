@@ -62,6 +62,6 @@ pub fn peek(path: &Path) -> io::Result<(u64, Vec<u8>)> {
     read().map_err(|error: io::Error| at(path, &error))
 }
 
-fn at(path: &Path, error: &io::Error) -> io::Error {
+pub fn at(path: &Path, error: &io::Error) -> io::Error {
     io::Error::new(error.kind(), format!("{}: {error}", path.display()))
 }

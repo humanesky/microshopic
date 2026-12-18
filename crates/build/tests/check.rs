@@ -1,82 +1,18 @@
-#![allow(clippy::unwrap_used)] // Clippy only exempts #[test] functions, not their helpers.
+mod common;
 
-use std::{
-    fs,
-    path::{Path, PathBuf},
-    process::{Command, Output},
-};
+use std::{fs, path::Path};
 
-const SHOP: &str = "name = \"Mug shop\"\ncurrency = \"USD\"\n";
-const PRODUCT: &str = "+++\nname = \"Mug\"\nprice = \"24.00\"\n+++\n\nA mug.\n";
-const JPEG: &[u8] = b"\xFF\xD8\xFF\xE0 rest of the image";
-
-struct TestShop(PathBuf);
-
-impl TestShop {
-    /// A valid shop with one product. `test` has to be unique.
-    fn new(test: &str) -> Self {
-        let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join(test);
-        let _ = fs::remove_dir_all(&folder);
-        let shop = Self(folder);
-        shop.write("shop.toml", SHOP);
-        shop.write("products/mug/product.md", PRODUCT);
-        shop
-    }
-
-    fn write(&self, path: &str, content: impl AsRef<[u8]>) {
-        let path = self.0.join(path);
-        fs::create_dir_all(path.parent().unwrap()).unwrap();
-        fs::write(path, content).unwrap();
-    }
-
-    fn remove(&self, path: &str) {
-        fs::remove_file(self.0.join(path)).unwrap();
-    }
-
-    fn command(&self) -> Command {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_microshopic"));
-        command
-            .arg("check")
-            .current_dir(&self.0)
-            .env_remove("GITHUB_ACTIONS")
-            .env_remove("GITHUB_WORKSPACE");
-        command
-    }
-
-    #[track_caller]
-    fn assert_fine(&self) {
-        let (code, text) = result(&self.command().output().unwrap());
-        assert_eq!(code, 0, "{text}");
-    }
-
-    /// Expects exactly these problems, each as the three lines that people see.
-    #[track_caller]
-    fn assert_problems(&self, expected: &[[&str; 3]]) {
-        let (code, text) = result(&self.command().output().unwrap());
-        let mut blocks: Vec<&str> = text.split("\n\n").collect();
-        blocks.pop(); // The summary.
-        let expected: Vec<String> = expected
-            .iter()
-            .map(|[place, message, help]| format!("{place}\n  {message}\n  {help}"))
-            .collect();
-        assert_eq!(blocks, expected, "{text}");
-        assert_eq!(code, 1);
-    }
-}
-
-fn result(output: &Output) -> (i32, String) {
-    let text = [output.stdout.as_slice(), output.stderr.as_slice()].concat();
-    (
-        output.status.code().unwrap(),
-        String::from_utf8(text).unwrap(),
-    )
-}
+use common::{PRODUCT, SHOP, TestShop, jpeg, picture, result};
+use image::ImageFormat;
 
 #[test]
 fn accepts_a_valid_shop() {
     let shop = TestShop::new("valid");
-    shop.write("products/mug/main.jpg", JPEG);
-    shop.write("products/mug/details/Handle 2.PNG", b"\x89PNG\r\n\x1a\n");
+    shop.write("products/mug/main.jpg", jpeg());
+    shop.write(
+        "products/mug/details/Handle 2.PNG",
+        picture(8, 8, ImageFormat::Png),
+    );
     shop.write("products/mug/.DS_Store", "x");
     shop.write("products/mug/notes.txt", "x");
     shop.write("products/README.md", "x");
@@ -84,7 +20,7 @@ fn accepts_a_valid_shop() {
         "products/cup/product.md",
         format!("{PRODUCT}\n![Cup](<photos/my cup.jpg>)\n"),
     );
-    shop.write("products/cup/photos/my cup.jpg", JPEG);
+    shop.write("products/cup/photos/my cup.jpg", jpeg());
 
     let (code, text) = result(&shop.command().output().unwrap());
     assert_eq!(text, "Checked 2 products. Everything is fine.\n");
@@ -168,7 +104,7 @@ fn reports_loose_files() {
     let shop = TestShop::new("loose-files");
     shop.write("products/Green Mug.md", PRODUCT);
     shop.write("products/cup.markdown", PRODUCT);
-    shop.write("products/photo.jpg", JPEG);
+    shop.write("products/photo.jpg", jpeg());
     shop.write("products/product.md", PRODUCT);
     let folder = "Each product needs its own folder";
     shop.assert_problems(&[
@@ -198,11 +134,16 @@ fn reports_loose_files() {
 #[test]
 fn reports_folder_names_that_do_not_work_as_addresses() {
     let shop = TestShop::new("folder-names");
-    for folder in ["Blue Mug", "checkout", "mug--2", "青い"] {
+    for folder in ["404", "Blue Mug", "checkout", "mug--2", "青い"] {
         shop.write(&format!("products/{folder}/product.md"), PRODUCT);
     }
     let rule = "Folder names can only have lowercase letters a-z, numbers and single hyphens";
     shop.assert_problems(&[
+        [
+            "products/404",
+            "A product can't be called 404, because the shop uses that address",
+            "Rename the folder, for example to 404-product",
+        ],
         ["products/Blue Mug", rule, "Rename the folder to blue-mug"],
         [
             "products/checkout",
@@ -238,10 +179,14 @@ fn allows_twenty_products() {
 fn limits_images() {
     let shop = TestShop::new("image-limits");
     let limit = 5 * 1024 * 1024;
-    let image = |size: usize| [JPEG, &vec![0; size - JPEG.len()]].concat();
+    let image = |size: usize| {
+        let mut bytes = jpeg();
+        bytes.resize(size, 0);
+        bytes
+    };
     shop.write("products/mug/1.jpg", image(limit));
     for number in 2..=6 {
-        shop.write(&format!("products/mug/{number}.jpg"), JPEG);
+        shop.write(&format!("products/mug/{number}.jpg"), jpeg());
     }
     shop.assert_fine();
 
@@ -263,6 +208,42 @@ fn limits_images() {
             "products/mug",
             "This product has 7 images, but the most allowed is 6",
             "Remove 1 image",
+        ],
+    ]);
+}
+
+#[test]
+fn reports_images_that_cannot_be_opened() {
+    let shop = TestShop::new("unusable-images");
+    let mut damaged = picture(64, 64, ImageFormat::Png);
+    damaged.truncate(60);
+    shop.write("products/mug/damaged.png", damaged);
+    // Only the header says how large the picture is.
+    let mut huge = jpeg();
+    let size = huge.windows(2).position(|bytes| bytes == [0xFF, 0xC0]);
+    let size = size.unwrap() + 5;
+    huge[size..size + 4].copy_from_slice(&[0x27, 0x10, 0x27, 0x10]);
+    shop.write("products/mug/huge.jpg", huge);
+    shop.write(
+        "products/mug/tall.png",
+        picture(2, 65_536, ImageFormat::Png),
+    );
+    shop.assert_problems(&[
+        [
+            "products/mug/damaged.png",
+            "This image can't be opened",
+            "It may be damaged or only partly uploaded. Export it again as JPEG or PNG and \
+             upload it again",
+        ],
+        [
+            "products/mug/huge.jpg",
+            "This image is too large: 10000 x 10000 pixels",
+            "Make it smaller and upload it again. 2000 pixels on the long side is enough",
+        ],
+        [
+            "products/mug/tall.png",
+            "This image is too large: 2 x 65536 pixels",
+            "Make it smaller and upload it again. 2000 pixels on the long side is enough",
         ],
     ]);
 }
