@@ -90,11 +90,12 @@ The texts in `examples/shop/pages` are examples, not legal advice. What you have
 
 ## Shop settings
 
-`shop.toml` has the shop's name, its currency and what shipping costs:
+`shop.toml` has the shop's name, its currency, how prices relate to tax, and what shipping costs:
 
 ```toml
 name = "Mug shop"
 currency = "USD"
+tax = "included"
 
 [shipping]
 US = "5.00"
@@ -102,7 +103,7 @@ CA = "6.00"
 OTHER = "15.00"
 ```
 
-The currency is a three-letter code that [Stripe supports](https://docs.stripe.com/currencies).
+The currency is a three-letter code that [Stripe supports](https://docs.stripe.com/currencies). `tax` is optional, see [Tax](#tax).
 
 Below `[shipping]`, each line is a [two-letter country code](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2) and the price of shipping one order there, however many items it has. The United Kingdom is `GB`.
 
@@ -147,10 +148,23 @@ Customers can order up to 10 of each product. The cart is stored in their browse
 
 The Worker needs a Stripe secret key as a Cloudflare secret named `STRIPE_SECRET_KEY`. Use a [sandbox](https://docs.stripe.com/sandboxes) key until you're ready to sell.
 
-Two limits to know about:
+Stock isn't counted: two customers can buy the same one-off item before you mark it as sold. Refund one of them in Stripe.
 
-- **Stock isn't counted.** Two customers can buy the same one-off item before you mark it as sold. Refund one of them in Stripe.
-- **Tax isn't calculated yet.** Customers pay the prices on your pages plus shipping.
+### Tax
+
+[Stripe Tax](https://docs.stripe.com/tax/set-up) can calculate tax from the customer's address. `tax` in `shop.toml` says how your prices, including shipping, relate to it:
+
+| Setting | What customers pay |
+|---|---|
+| `tax = "included"` (default) | Exactly the prices on your pages. Stripe works out how much of that is tax |
+| `tax = "added"` | The prices on your pages plus tax. The cart says "plus tax", and Stripe's page shows the amount |
+
+The rest is set up in Stripe's [tax settings](https://dashboard.stripe.com/settings/tax): turn on Stripe Tax, choose the kind of product you sell, and add the places where you're registered to collect tax. Stripe calculates no tax for other places, and charges a fee for using Stripe Tax. Registering and paying the tax remain your job.
+
+- **With `"included"`**, checkout also works without Stripe Tax, but then no tax is calculated.
+- **With `"added"`**, set up Stripe Tax first. Without it, customers can't check out.
+
+Stripe Tax isn't available to businesses in [every country](https://docs.stripe.com/tax/supported-countries).
 
 ## Themes
 

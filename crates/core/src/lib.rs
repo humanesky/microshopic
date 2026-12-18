@@ -22,4 +22,4 @@ pub use page::{check_page, render_page};
 pub use problem::Problem;
 pub use product::{Product, Status, parse_product};
 pub use shipping::{OTHER, Shipping};
-pub use shop::{InvalidShop, Shop, parse_shop};
+pub use shop::{InvalidShop, Shop, Tax, parse_shop};

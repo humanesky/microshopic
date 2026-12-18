@@ -99,7 +99,7 @@ fn builds_pages_and_the_catalog() {
     );
     assert_eq!(
         shop.read("site/catalog.json"),
-        r#"{"currency":"USD","products":{"cup":{"image":null,"name":"Cup","price":2400},"mug":{"image":null,"name":"Mug","price":2400}},"shipping":{"US":500}}"#
+        r#"{"currency":"USD","products":{"cup":{"image":null,"name":"Cup","price":2400},"mug":{"image":null,"name":"Mug","price":2400}},"shipping":{"US":500},"tax":"included"}"#
     );
 }
 
@@ -149,6 +149,22 @@ fn lists_the_countries_the_shop_ships_to() {
     let everywhere = countries("US = \"5.00\"\nOTHER = \"9.00\"");
     assert_eq!(everywhere.matches("<option").count(), 238);
     assert!(everywhere.contains(r#"value="JP" data-price="900">Japan<"#));
+}
+
+#[test]
+fn the_cart_says_when_tax_is_added() {
+    let shop = TestShop::new("cart-tax");
+    shop.build();
+    assert!(!shop.read("site/cart.html").contains("tax"));
+
+    shop.write(
+        "shop.toml",
+        SHOP.replace("[shipping]", "tax = \"added\"\n[shipping]"),
+    );
+    shop.build();
+    let cart = shop.read("site/cart.html");
+    assert_in_order(&cart, &["Total with shipping", " plus tax", "Tax depends"]);
+    assert!(shop.read("site/catalog.json").contains(r#""tax":"added""#));
 }
 
 #[test]
