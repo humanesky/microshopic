@@ -321,7 +321,10 @@ fn builds_pages_with_links_in_the_menu() {
         html.contains("<h1>Shipping\u{a0}and\u{a0}returns</h1>"),
         "{html}"
     );
-    let image = between(&html, "src=\"/_shop/", "\"").to_owned();
+    let image = between(between(&html, "<img", ">"), "src=\"/_shop/", "\"").to_owned();
     assert!(html.contains("alt=\"Us\""), "{html}");
-    assert!(shop.exists(&format!("site/_shop/{image}")));
+    assert!(
+        image.ends_with(".jpg") && shop.exists(&format!("site/_shop/{image}")),
+        "{image}"
+    );
 }
