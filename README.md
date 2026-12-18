@@ -2,7 +2,7 @@
 
 A tiny open-source shop for Cloudflare. Products live in the repo, a small Rust Worker creates Stripe Checkout Sessions, and Stripe keeps the sales records.
 
-> **Status: early development.** Only the product file parser exists so far, so there is no shop to run yet. This README describes the planned v1, and the name may still change.
+> **Status: early development.** So far you can write products and check them, but there is no shop to run yet. This README describes the planned v1, and the name may still change.
 
 ## Scope
 
@@ -55,6 +55,37 @@ Hand-thrown stoneware, 350 ml. Dishwasher safe.
 
 The settings are [TOML](https://toml.io/), with each setting on its own line.
 
+The folder name is the product's SKU and its address, so it can only have lowercase letters a-z, numbers and single hyphens. Pictures go in the same folder or its subfolders: at most 6 per product, as JPEG or PNG, up to 5 MB each.
+
+The description is Markdown without HTML. It can show a picture from the product's folder with `![What it shows](photo.jpg)`.
+
+## Shop settings
+
+`shop.toml` has two required settings:
+
+```toml
+name = "Mug shop"
+currency = "USD"
+```
+
+The currency is a three-letter code that [Stripe supports](https://docs.stripe.com/currencies).
+
+## Checking a shop
+
+`microshopic check` finds every problem in a shop and explains how to fix it. There is no release yet, so run it from a clone of this repo:
+
+```sh
+cargo run -- check examples/shop
+```
+
+```text
+products/blue-mug/product.md, line 3
+  The price must be in quotes
+  Write it like this: price = "24.00"
+```
+
+On GitHub Actions, the problems also show up on the lines they refer to.
+
 ## Themes
 
 A theme is a single [Design Tokens (DTCG)](https://www.designtokens.org/) JSON file that sets colors, fonts, spacing and similar values. Remote fonts are listed in the same file and can load only from hosts allowed in `shop.toml`.
@@ -67,6 +98,7 @@ You need a stable Rust toolchain. CI runs these checks:
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
+cargo run -- check examples/shop
 ```
 
 ## License
