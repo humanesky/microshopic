@@ -1,0 +1,18 @@
+# Microshopic
+
+A tiny open-source shop for Cloudflare, with payments through Stripe Checkout.
+
+> **Early development.** Use a Stripe sandbox key for now, so no real money is involved.
+
+This package has what every shop uses: the build tool, the page layout and the Cloudflare Worker for checkout. Your products, pages and settings live in your own repo. The [demo shop](https://github.com/humanesky/microshopic-demo) shows how a shop is set up.
+
+```sh
+npx microshopic check   # finds mistakes in your shop and explains how to fix them
+npx microshopic build   # checks the shop and writes the website to .microshopic/site
+```
+
+It works on Linux, macOS and Windows, without Rust. See the [guide](https://github.com/humanesky/microshopic#readme) for product files, pages and settings.
+
+## License
+
+MIT. `THIRD-PARTY-LICENSES.txt` lists the licenses of the libraries inside.
