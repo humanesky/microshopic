@@ -24,20 +24,26 @@ The repo says what is for sale, and Stripe records what sold. Products are not s
 
 ## Installing and updating
 
-> The deploy button and the Dependabot setup are planned. For now, copy the [demo shop](https://github.com/humanesky/microshopic-demo).
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/humanesky/microshopic-demo)
 
-You don't need to fork this repo to run a shop. Your shop is its own small repo, made from a template, and Microshopic is an [npm package](https://www.npmjs.com/package/microshopic) that it uses:
+You don't need to fork this repo to run a shop. Your shop is its own small repo, made from the [demo shop](https://github.com/humanesky/microshopic-demo), and Microshopic is an [npm package](https://www.npmjs.com/package/microshopic) that it uses:
 
 | Your shop repo | The `microshopic` package |
 |---|---|
 | `shop.toml`, `products/`, `pages/` and your own themes | Build tool, page layout, Worker and built-in themes |
 | `package.json` and `wrangler.jsonc`, which connect the two | Prebuilt, so you don't need Rust |
 
-**To install**, use the "Deploy to Cloudflare" button, which copies the template to your GitHub or GitLab account. Add your Stripe key, then edit your products. You can also copy the template yourself and deploy it with Wrangler from anywhere.
+**To install**, use the "Deploy to Cloudflare" button above. You need a Cloudflare account, a GitHub or GitLab account, and a [Stripe sandbox](https://docs.stripe.com/sandboxes) key.
+
+1. Choose a name for your shop's repo and make the repo private.
+2. Enter your Stripe key and deploy.
+3. Edit the products, pages and `shop.toml` in your new repo. Each change on the `main` branch goes live by itself, usually within a minute. If the build finds a problem, such as a missing quote mark, your live shop stays as it was, and the build log in Cloudflare explains how to fix it. It can't notice a price that's wrong but written correctly.
+
+You can also copy the demo shop yourself and deploy it with Wrangler from anywhere.
 
 **To update**, change the version of the package. Each shop uses one exact version, so it changes only when you choose to update:
 
-- **On GitHub**, the template sets up Dependabot to open a pull request for each new version. The pull request checks your products with that version, and merging it updates your shop.
+- **On GitHub**, Dependabot opens a pull request when there is a new version. Merging it updates your shop.
 - **Anywhere else**, run `npm install --save-exact microshopic@latest` and commit the result, or use a tool such as Renovate.
 
 To undo an update, revert the commit. A release that needs changes to your product files or settings will be a new major version, and `microshopic check` will explain what to change.
