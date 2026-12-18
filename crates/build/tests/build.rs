@@ -153,6 +153,7 @@ fn makes_smaller_sizes_but_never_larger_ones() {
         (600, vec![(400, 200), (600, 300)]),
         (400, vec![(400, 200)]),
         (100, vec![(100, 50)]),
+        (2, vec![(2, 1)]),
     ] {
         shop.write(
             "products/mug/main.png",

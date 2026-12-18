@@ -68,7 +68,7 @@ The settings are [TOML](https://toml.io/), with each setting on its own line.
 
 The folder name is the product's SKU and its address, so it can only have lowercase letters a-z, numbers and single hyphens. Pictures go in the same folder or its subfolders: at most 6 per product, as JPEG or PNG, up to 5 MB and 64 megapixels each.
 
-The description is Markdown without HTML. It can show a picture from the product's folder with `![What it shows](photo.jpg)`. Links start with `https://`, `mailto:` or `tel:`, or with `/` for a page of the shop, such as `/blue-mug`.
+The description is Markdown without HTML. It can show a picture from the product's folder with `![What it shows](photo.jpg)`. Links start with `https://`, `http://`, `mailto:` or `tel:`, or with `/` for a page of the shop, such as `/blue-mug`.
 
 ## Shop settings
 

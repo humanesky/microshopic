@@ -10,10 +10,13 @@ const WIDTHS: [u32; 3] = [1600, 800, 400];
 const QUALITY: u8 = 82;
 
 /// The largest phone photos have fewer pixels. More could use up the build's memory.
-pub const MAX_MEGAPIXELS: u64 = 64;
+const MAX_PIXELS: u64 = 64_000_000;
+
+/// The longest side that a JPEG can have.
+const MAX_SIDE: u32 = 65_535;
 
 pub enum Unusable {
-    TooManyPixels(u32, u32),
+    TooLarge(u32, u32),
     Damaged,
 }
 
@@ -40,8 +43,8 @@ impl Picture {
         let damaged = |_| Unusable::Damaged;
         let mut decoder = reader.into_decoder().map_err(damaged)?;
         let (width, height) = decoder.dimensions();
-        if u64::from(width) * u64::from(height) > MAX_MEGAPIXELS * 1_000_000 {
-            return Err(Unusable::TooManyPixels(width, height));
+        if u64::from(width) * u64::from(height) > MAX_PIXELS || width.max(height) > MAX_SIDE {
+            return Err(Unusable::TooLarge(width, height));
         }
         let orientation = decoder.orientation().unwrap_or(Orientation::NoTransforms);
         let color_profile = decoder.icc_profile().ok().flatten();

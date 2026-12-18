@@ -65,7 +65,12 @@ fn run(folder: &Path, is_build: bool) -> io::Result<ExitCode> {
         return Ok(ExitCode::FAILURE);
     };
     if is_build {
-        let pages = report::count(build::build(folder, shop)?, "product page");
+        let pages = build::build(folder, shop).or_else(|error| {
+            // Half a website must not stay behind either.
+            build::clean(folder)?;
+            Err(error)
+        })?;
+        let pages = report::count(pages, "product page");
         println!("Built the shop with {pages}.");
     }
     Ok(ExitCode::SUCCESS)

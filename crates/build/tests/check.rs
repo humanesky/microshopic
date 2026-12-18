@@ -224,6 +224,10 @@ fn reports_images_that_cannot_be_opened() {
     let size = size.unwrap() + 5;
     huge[size..size + 4].copy_from_slice(&[0x27, 0x10, 0x27, 0x10]);
     shop.write("products/mug/huge.jpg", huge);
+    shop.write(
+        "products/mug/tall.png",
+        picture(2, 65_536, ImageFormat::Png),
+    );
     shop.assert_problems(&[
         [
             "products/mug/damaged.png",
@@ -233,7 +237,12 @@ fn reports_images_that_cannot_be_opened() {
         ],
         [
             "products/mug/huge.jpg",
-            "This image has 10000 x 10000 pixels, but the limit is 64 megapixels",
+            "This image is too large: 10000 x 10000 pixels",
+            "Make it smaller and upload it again. 2000 pixels on the long side is enough",
+        ],
+        [
+            "products/mug/tall.png",
+            "This image is too large: 2 x 65536 pixels",
             "Make it smaller and upload it again. 2000 pixels on the long side is enough",
         ],
     ]);

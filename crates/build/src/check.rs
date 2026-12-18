@@ -5,7 +5,7 @@ use rayon::prelude::*;
 
 use crate::{
     files,
-    picture::{MAX_MEGAPIXELS, Picture, Unusable},
+    picture::{Picture, Unusable},
     report::{Finding, Report, count},
 };
 
@@ -264,12 +264,9 @@ fn check_image(folder: &Path, path: &str) -> io::Result<Report> {
     let file = folder.join(path);
     match Picture::open(&file).map_err(|error| files::at(&file, &error))? {
         Ok(_) => {}
-        Err(Unusable::TooManyPixels(width, height)) => report.add(
+        Err(Unusable::TooLarge(width, height)) => report.add(
             path,
-            format!(
-                "This image has {width} x {height} pixels, but the limit is \
-                 {MAX_MEGAPIXELS} megapixels"
-            ),
+            format!("This image is too large: {width} x {height} pixels"),
             SMALLER,
         ),
         Err(Unusable::Damaged) => report.add(
