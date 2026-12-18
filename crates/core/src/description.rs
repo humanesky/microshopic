@@ -1,10 +1,75 @@
 use std::ops::Range;
 
-use pulldown_cmark::{Event, Options, Parser, Tag};
+use pulldown_cmark::{
+    Event, HeadingLevel, LinkType, Options, Parser, Tag, TagEnd, html::push_html,
+};
 
 use crate::{Problem, suggest::closest};
 
-/// Finds raw HTML and broken images in a product's description.
+/// Turns a product's description into HTML.
+///
+/// `image` returns the HTML for an image, given its path in the product's folder and its alt text.
+/// The description must come from a valid [`Product`](crate::Product).
+pub fn render(markdown: &str, image: impl Fn(&str, &str) -> String) -> String {
+    let mut parser = Parser::new_ext(markdown, Options::empty());
+    let mut events = Vec::new();
+    while let Some(event) = parser.next() {
+        events.push(match event {
+            Event::Start(Tag::Image { dest_url, .. }) => {
+                let alt = read_alt(&mut parser);
+                Event::InlineHtml(image(&image_path(&dest_url), &alt).into())
+            }
+            // The product's name is the page's only main heading.
+            Event::Start(Tag::Heading {
+                level,
+                id,
+                classes,
+                attrs,
+            }) => Event::Start(Tag::Heading {
+                level: one_lower(level),
+                id,
+                classes,
+                attrs,
+            }),
+            Event::End(TagEnd::Heading(level)) => Event::End(TagEnd::Heading(one_lower(level))),
+            other => other,
+        });
+    }
+    let mut html = String::new();
+    push_html(&mut html, events.into_iter());
+    html
+}
+
+/// Reads up to the end of an image and returns the text inside it.
+fn read_alt<'a>(events: &mut impl Iterator<Item = Event<'a>>) -> String {
+    let mut alt = String::new();
+    let mut depth = 1;
+    for event in events {
+        match event {
+            Event::Start(_) => depth += 1,
+            Event::End(_) => depth -= 1,
+            Event::Text(text) | Event::Code(text) => alt.push_str(&text),
+            Event::SoftBreak | Event::HardBreak => alt.push(' '),
+            _ => {}
+        }
+        if depth == 0 {
+            break;
+        }
+    }
+    alt
+}
+
+fn one_lower(level: HeadingLevel) -> HeadingLevel {
+    match level {
+        HeadingLevel::H1 => HeadingLevel::H2,
+        HeadingLevel::H2 => HeadingLevel::H3,
+        HeadingLevel::H3 => HeadingLevel::H4,
+        HeadingLevel::H4 => HeadingLevel::H5,
+        HeadingLevel::H5 | HeadingLevel::H6 => HeadingLevel::H6,
+    }
+}
+
+/// Finds raw HTML, broken images and links that don't work in a product's description.
 ///
 /// `first_line` is the line of the file that the description starts on.
 pub(crate) fn check(markdown: &str, first_line: usize, images: &[String]) -> Vec<Problem> {
@@ -38,6 +103,15 @@ pub(crate) fn check(markdown: &str, first_line: usize, images: &[String]) -> Vec
                 }
                 understood.push(range);
             }
+            Event::Start(Tag::Link {
+                link_type,
+                dest_url,
+                ..
+            }) if link_type != LinkType::Email => {
+                if let Err((message, help)) = check_link(&dest_url) {
+                    problems.push(Problem::new(line_at(range.start), message, help));
+                }
+            }
             _ => {}
         }
     }
@@ -58,6 +132,33 @@ pub(crate) fn check(markdown: &str, first_line: usize, images: &[String]) -> Vec
     problems
 }
 
+fn check_link(url: &str) -> Result<(), (String, String)> {
+    // Browsers ignore these characters, so they could hide the kind of link.
+    let url = url.replace(|c: char| c.is_control() || c.is_whitespace(), "");
+    let start = url.split(['/', '?', '#']).next().unwrap_or_default();
+    let scheme = start.split_once(':').map(|(scheme, _)| scheme);
+    match scheme.map(str::to_ascii_lowercase).as_deref() {
+        Some("http" | "https" | "mailto" | "tel") => Ok(()),
+        Some(_) => Err((
+            "This kind of link can't be used".into(),
+            "Links can start with https://, mailto: or tel:".into(),
+        )),
+        None if url.starts_with(['/', '#']) => Ok(()),
+        None => Err((
+            format!("The link to \"{url}\" doesn't work"),
+            "Start it with https:// for another website, or with / for a page of this shop, \
+             for example /blue-mug"
+                .into(),
+        )),
+    }
+}
+
+/// The path of an image in the product's folder.
+fn image_path(url: &str) -> String {
+    let path = decode_percent(url);
+    path.strip_prefix("./").unwrap_or(&path).to_owned()
+}
+
 fn check_image(url: &str, images: &[String]) -> Result<(), (String, String)> {
     let is_remote = url.contains("://") || url.starts_with("//") || url.starts_with("data:");
     if is_remote {
@@ -67,8 +168,8 @@ fn check_image(url: &str, images: &[String]) -> Result<(), (String, String)> {
         ));
     }
 
-    let path = decode_percent(url);
-    let path = path.strip_prefix("./").unwrap_or(&path);
+    let path = image_path(url);
+    let path = path.as_str();
     if images.iter().any(|image| image == path) {
         return Ok(());
     }
@@ -127,6 +228,45 @@ mod tests {
             `<b>` and `![x](y)` and \\![x]\n\n    <code> ![x]\n\n\
             ![Front](main.jpg \"Use ![ for an image\")\n";
         assert_eq!(lines_and_messages(markdown), []);
+    }
+
+    #[test]
+    fn renders_images_and_headings() {
+        let markdown = "# Care & use\n\n![A *blue*\nmug](./size%20chart.jpg) <me@example.com>";
+        let html = render(markdown, |path, alt| format!("[{path}|{alt}]"));
+        assert_eq!(
+            html,
+            "<h2>Care &amp; use</h2>\n<p>[size chart.jpg|A blue mug] \
+             <a href=\"mailto:me@example.com\">me@example.com</a></p>\n"
+        );
+    }
+
+    #[test]
+    fn reports_links_that_do_not_work() {
+        for link in [
+            "https://example.com/a:b",
+            "HTTP://example.com",
+            "mailto:me@example.com",
+            "tel:+123",
+            "/blue-mug",
+            "#care",
+        ] {
+            assert_eq!(lines_and_messages(&format!("[x]({link})")), [], "{link}");
+        }
+        for (link, message) in [
+            ("javascript:alert(1)", "kind of link"),
+            ("<java&#9;script:alert(1)>", "kind of link"),
+            ("&#1;JavaScript:alert(1)", "kind of link"),
+            ("data:text/html,x", "kind of link"),
+            ("www.example.com", "\"www.example.com\" doesn't work"),
+            ("other.md", "\"other.md\" doesn't work"),
+            ("", "\"\" doesn't work"),
+        ] {
+            let found = lines_and_messages(&format!("Text\n[x]({link})"));
+            assert_eq!(found.len(), 1, "{link}: {found:?}");
+            assert_eq!(found[0].0, 11, "{link}");
+            assert!(found[0].1.contains(message), "{link}: {}", found[0].1);
+        }
     }
 
     #[test]

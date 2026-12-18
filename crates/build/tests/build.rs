@@ -1,0 +1,236 @@
+#![allow(clippy::unwrap_used)] // Clippy only exempts #[test] functions, not their helpers.
+
+mod common;
+
+use std::fs;
+
+use common::{PRODUCT, SHOP, TestShop, jpeg, picture, result};
+use image::{GenericImageView, ImageFormat, Rgba, RgbaImage};
+
+impl TestShop {
+    #[track_caller]
+    fn build(&self) {
+        let (code, text) = result(&self.run("build").output().unwrap());
+        assert_eq!(code, 0, "{text}");
+    }
+
+    fn read(&self, path: &str) -> String {
+        fs::read_to_string(self.0.join(".microshopic").join(path)).unwrap()
+    }
+
+    fn exists(&self, path: &str) -> bool {
+        self.0.join(".microshopic").join(path).exists()
+    }
+
+    /// The bytes of every size of the first picture on a page, smallest first.
+    fn first_picture(&self, page: &str) -> Vec<Vec<u8>> {
+        let page = self.read(page);
+        let sources = between(&page, "srcset=\"", "\"");
+        sources
+            .split(", ")
+            .map(|source| {
+                let url = source.split(' ').next().unwrap();
+                fs::read(
+                    self.0
+                        .join(".microshopic/site")
+                        .join(url.trim_start_matches('/')),
+                )
+                .unwrap()
+            })
+            .collect()
+    }
+}
+
+fn between<'a>(text: &'a str, start: &str, end: &str) -> &'a str {
+    let rest = text.split_once(start).unwrap().1;
+    rest.split_once(end).unwrap().0
+}
+
+#[track_caller]
+fn assert_in_order(text: &str, parts: &[&str]) {
+    let mut rest = text;
+    for part in parts {
+        let found = rest.split_once(part);
+        assert!(found.is_some(), "no {part} in {rest}");
+        rest = found.unwrap().1;
+    }
+}
+
+fn product(name: &str, settings: &str) -> String {
+    format!("+++\nname = \"{name}\"\nprice = \"24.00\"\n{settings}\n+++\n")
+}
+
+#[test]
+fn builds_pages_and_the_catalog() {
+    let shop = TestShop::new("build");
+    shop.write("products/mug/product.md", product("Mug", ""));
+    shop.write("products/cup/product.md", product("Cup", "order = 2"));
+    shop.write(
+        "products/bowl/product.md",
+        product("Bowl", "order = 1\nstatus = \"sold\""),
+    );
+    shop.write(
+        "products/plate/product.md",
+        product("Plate", "status = \"hidden\""),
+    );
+    shop.write("products/plate/secret.jpg", jpeg());
+
+    let (code, text) = result(&shop.run("build").output().unwrap());
+    assert_eq!(
+        text,
+        "Checked 4 products. Everything is fine.\nBuilt the shop with 3 product pages.\n"
+    );
+    assert_eq!(code, 0);
+
+    let index = shop.read("site/index.html");
+    assert_in_order(
+        &index,
+        &["/bowl", "Bowl", "24.00 USD", "Sold", "/cup", "/mug"],
+    );
+    assert!(!index.contains("Plate"));
+    assert!(shop.read("site/bowl.html").contains("Sold"));
+    assert!(!shop.exists("site/plate.html"));
+    assert!(shop.exists("site/404.html"));
+    let assets = fs::read_dir(shop.0.join(".microshopic/site/_shop")).unwrap();
+    assert_eq!(assets.count(), 1, "only the style, not the hidden picture");
+    assert_eq!(
+        shop.read("catalog.json"),
+        r#"{"currency":"USD","products":{"cup":{"name":"Cup","price":2400},"mug":{"name":"Mug","price":2400}}}"#
+    );
+}
+
+#[test]
+fn shows_every_image_in_the_gallery() {
+    let shop = TestShop::new("build-gallery");
+    shop.write(
+        "products/mug/product.md",
+        "+++\nname = \"Mug\"\nprice = \"24.00\"\n+++\n![Its size](chart.jpg)",
+    );
+    for image in ["a.jpg", "chart.jpg", "main.jpg", "more/My photo.JPG"] {
+        shop.write(&format!("products/mug/{image}"), jpeg());
+    }
+    shop.build();
+    let page = shop.read("site/mug.html");
+    let alts: Vec<&str> = page
+        .split("alt=\"")
+        .skip(1)
+        .map(|rest| rest.split('"').next().unwrap())
+        .collect();
+    assert_eq!(
+        alts,
+        [
+            "Mug - main",
+            "Mug - a",
+            "Mug - chart",
+            "Mug - My photo",
+            "Its size"
+        ]
+    );
+    assert!(shop.read("site/index.html").contains("alt=\"Mug - main\""));
+}
+
+#[test]
+fn escapes_text_from_shop_files() {
+    let shop = TestShop::new("build-escaping");
+    shop.write("shop.toml", SHOP.replace("Mug shop", "<b>Shop</b>"));
+    shop.write(
+        "products/mug/product.md",
+        PRODUCT.replace("\"Mug\"", "'\"><script>x</script>'"),
+    );
+    shop.write("products/mug/\"><script>.jpg", jpeg());
+    shop.build();
+    for page in ["site/index.html", "site/mug.html", "site/404.html"] {
+        let page = shop.read(page);
+        assert!(!page.contains("<script") && !page.contains("<b>"), "{page}");
+    }
+}
+
+#[test]
+fn makes_smaller_sizes_but_never_larger_ones() {
+    let shop = TestShop::new("build-sizes");
+    for (width, expected) in [
+        (2000, vec![(400, 200), (800, 400), (1600, 800)]),
+        (600, vec![(400, 200), (600, 300)]),
+        (400, vec![(400, 200)]),
+        (100, vec![(100, 50)]),
+    ] {
+        shop.write(
+            "products/mug/main.png",
+            picture(width, width / 2, ImageFormat::Png),
+        );
+        shop.build();
+        let sizes: Vec<(u32, u32)> = shop
+            .first_picture("site/mug.html")
+            .iter()
+            .map(|bytes| {
+                assert_eq!(image::guess_format(bytes).unwrap(), ImageFormat::Jpeg);
+                image::load_from_memory(bytes).unwrap().dimensions()
+            })
+            .collect();
+        assert_eq!(sizes, expected, "{width}");
+    }
+}
+
+#[test]
+fn turns_photos_and_removes_their_metadata() {
+    // Stored on its side, with "turn it 90 degrees clockwise", as phones do.
+    let exif =
+        b"Exif\0\0MM\0*\0\0\0\x08\0\x01\x01\x12\0\x03\0\0\0\x01\0\x06\0\0\0\0\0\0 the location";
+    let mut photo = picture(80, 40, ImageFormat::Jpeg);
+    let length = u16::try_from(exif.len() + 2).unwrap().to_be_bytes();
+    let segment = [&[0xFF, 0xE1], &length[..], exif].concat();
+    photo.splice(2..2, segment);
+
+    let shop = TestShop::new("build-metadata");
+    shop.write("products/mug/main.jpg", photo);
+    shop.build();
+    let pictures = shop.first_picture("site/mug.html");
+    let bytes = &pictures[0];
+    for metadata in [&b"Exif"[..], b"location"] {
+        assert!(!bytes.windows(metadata.len()).any(|part| part == metadata));
+    }
+    let picture = image::load_from_memory(bytes).unwrap();
+    assert_eq!(picture.dimensions(), (40, 80));
+    let (top, bottom) = (picture.get_pixel(20, 10), picture.get_pixel(20, 70));
+    assert!(top[0] > 200 && top[2] < 50, "red is at the top: {top:?}");
+    assert!(
+        bottom[2] > 200 && bottom[0] < 50,
+        "blue is at the bottom: {bottom:?}"
+    );
+}
+
+#[test]
+fn transparent_parts_become_white() {
+    let shop = TestShop::new("build-transparent");
+    let path = shop.0.join("products/mug/main.png");
+    RgbaImage::from_pixel(16, 16, Rgba([0, 0, 0, 0]))
+        .save(path)
+        .unwrap();
+    shop.build();
+    let pictures = shop.first_picture("site/mug.html");
+    let picture = image::load_from_memory(&pictures[0]).unwrap();
+    assert!(picture.get_pixel(8, 8)[0] > 250);
+}
+
+#[test]
+fn a_broken_shop_leaves_nothing_to_deploy() {
+    let shop = TestShop::new("build-broken");
+    shop.build();
+    assert!(shop.exists("site/index.html"));
+
+    shop.write(
+        "products/mug/product.md",
+        PRODUCT.replace("\"24.00\"", "24,00"),
+    );
+    let (code, text) = result(&shop.run("build").output().unwrap());
+    assert_eq!(code, 1);
+    assert!(text.ends_with("Found 1 problem to fix.\n"), "{text}");
+    assert!(!shop.exists(""));
+}
+
+#[test]
+fn checking_does_not_write_anything() {
+    let shop = TestShop::new("check-only");
+    shop.assert_fine();
+    assert!(!shop.exists(""));
+}

@@ -1,0 +1,208 @@
+use std::{
+    collections::BTreeMap,
+    fs, io,
+    path::{Path, PathBuf},
+};
+
+use microshopic_core::Status;
+use rayon::prelude::*;
+use serde_json::json;
+use sha2::{Digest, Sha256};
+
+use crate::{
+    check::{CheckedProduct, CheckedShop},
+    files, pages,
+    picture::Picture,
+};
+
+/// Everything the build makes goes into this folder in the shop, and it's replaced every time.
+pub const OUTPUT: &str = ".microshopic";
+
+/// Folder names of products can't have an underscore, so this never clashes with one.
+const ASSETS: &str = "_shop";
+
+const STYLE: &str = include_str!("style.css");
+
+/// A picture on the website.
+pub struct Image {
+    /// Its path in the product's folder.
+    pub path: String,
+    /// Smallest first.
+    pub sizes: Vec<Size>,
+}
+
+pub struct Size {
+    pub width: u32,
+    pub height: u32,
+    pub url: String,
+}
+
+/// A product that has a page.
+pub struct ListedProduct {
+    pub checked: CheckedProduct,
+    /// The main image comes first.
+    pub images: Vec<Image>,
+}
+
+/// Removes the result of an earlier build, so it can't be deployed by mistake if this one fails.
+pub fn clean(folder: &Path) -> io::Result<()> {
+    let output = folder.join(OUTPUT);
+    match fs::remove_dir_all(&output) {
+        Err(error) if error.kind() != io::ErrorKind::NotFound => Err(files::at(&output, &error)),
+        _ => Ok(()),
+    }
+}
+
+/// Writes the website and the catalog. Returns the number of product pages.
+pub fn build(folder: &Path, shop: CheckedShop) -> io::Result<usize> {
+    let output = Output {
+        folder: folder.join(OUTPUT),
+    };
+    let mut products: Vec<CheckedProduct> = shop
+        .products
+        .into_iter()
+        .filter(|checked| checked.product.status != Status::Hidden)
+        .collect();
+    products.sort_by_key(|checked| {
+        let order = checked.product.order;
+        (order.is_none(), order, checked.sku.clone())
+    });
+
+    let products = products
+        .into_par_iter()
+        .map(|mut checked| {
+            sort_images(&mut checked.images);
+            let source = folder.join("products").join(&checked.sku);
+            let images = checked.images.par_iter();
+            let images = images.map(|path| output.add_image(&source, path));
+            Ok(ListedProduct {
+                images: images.collect::<io::Result<_>>()?,
+                checked,
+            })
+        })
+        .collect::<io::Result<Vec<ListedProduct>>>()?;
+
+    let style = output.add_asset(STYLE.as_bytes(), "css")?;
+    let page = pages::Context {
+        shop: &shop.shop,
+        style: &style,
+    };
+    output.write("site/index.html", pages::shop(&page, &products))?;
+    output.write("site/404.html", pages::not_found(&page))?;
+    for product in &products {
+        let path = format!("site/{}.html", product.checked.sku);
+        output.write(&path, pages::product(&page, product))?;
+    }
+    output.write("site/_headers", headers())?;
+
+    let for_sale: BTreeMap<&str, serde_json::Value> = products
+        .iter()
+        .map(|product| &product.checked)
+        .filter(|checked| checked.product.status == Status::Available)
+        .map(|CheckedProduct { sku, product, .. }| {
+            let entry = json!({ "name": product.name, "price": product.price });
+            (sku.as_str(), entry)
+        })
+        .collect();
+    let catalog = json!({ "currency": shop.shop.currency.code(), "products": for_sale });
+    output.write("catalog.json", catalog.to_string())?;
+    Ok(products.len())
+}
+
+/// Puts the main image first and the others in alphabetical order.
+fn sort_images(images: &mut Vec<String>) {
+    images.sort();
+    let is_called = |name: &'static str| {
+        move |path: &String| path.rsplit('/').next().is_some_and(|file| file == name)
+    };
+    let main = images
+        .iter()
+        .position(is_called("main.png"))
+        .or_else(|| images.iter().position(is_called("main.jpg")));
+    if let Some(main) = main {
+        let main = images.remove(main);
+        images.insert(0, main);
+    }
+}
+
+/// The security policy allows only what the pages use: their own pictures and styles.
+fn headers() -> String {
+    format!(
+        "/*
+  Content-Security-Policy: default-src 'none'; img-src 'self'; style-src 'self'; \
+base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Content-Type-Options: nosniff
+
+/{ASSETS}/*
+  Cache-Control: public, max-age=31536000, immutable
+"
+    )
+}
+
+struct Output {
+    folder: PathBuf,
+}
+
+impl Output {
+    fn write(&self, path: &str, content: impl AsRef<[u8]>) -> io::Result<()> {
+        let path = self.folder.join(path);
+        let parent = path.parent().unwrap_or(&self.folder);
+        fs::create_dir_all(parent)
+            .and_then(|()| fs::write(&path, content))
+            .map_err(|error| files::at(&path, &error))
+    }
+
+    /// Adds a file named after its content, so browsers can keep it forever. Returns its address.
+    fn add_asset(&self, content: &[u8], extension: &str) -> io::Result<String> {
+        let hash = Sha256::digest(content);
+        let name: String = hash.iter().take(10).map(|b| format!("{b:02x}")).collect();
+        let url = format!("/{ASSETS}/{name}.{extension}");
+        self.write(&format!("site{url}"), content)?;
+        Ok(url)
+    }
+
+    fn add_image(&self, product: &Path, path: &str) -> io::Result<Image> {
+        let file = product.join(path);
+        let failed = || {
+            let error = io::Error::other("this picture can't be converted");
+            files::at(&file, &error)
+        };
+        let picture = Picture::open(&file)?.map_err(|_| failed())?;
+        let jpegs = picture.to_jpegs().map_err(|_| failed())?;
+        let sizes = jpegs.into_iter().map(|jpeg| {
+            Ok(Size {
+                width: jpeg.width,
+                height: jpeg.height,
+                url: self.add_asset(&jpeg.bytes, "jpg")?,
+            })
+        });
+        Ok(Image {
+            path: path.to_owned(),
+            sizes: sizes.collect::<io::Result<_>>()?,
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn puts_the_main_image_first() {
+        for (images, expected) in [
+            (vec!["b.jpg", "a.png"], vec!["a.png", "b.jpg"]),
+            (vec!["a.jpg", "main.jpg"], vec!["main.jpg", "a.jpg"]),
+            (
+                vec!["main.jpg", "a.jpg", "x/main.png"],
+                vec!["x/main.png", "a.jpg", "main.jpg"],
+            ),
+            (vec!["domain.png", "a.jpg"], vec!["a.jpg", "domain.png"]),
+            (vec![], vec![]),
+        ] {
+            let mut images: Vec<String> = images.into_iter().map(String::from).collect();
+            sort_images(&mut images);
+            assert_eq!(images, expected);
+        }
+    }
+}

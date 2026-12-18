@@ -49,6 +49,25 @@ impl Currency {
         }
     }
 
+    /// Writes an amount from a [`Product`](crate::Product) for people, such as `1,200.00 USD`.
+    pub fn format(self, amount: u64) -> String {
+        let amount = amount / self.stripe_factor();
+        let (whole, fraction) = if self.decimals() == 0 {
+            (amount, String::new())
+        } else {
+            (amount / 100, format!(".{:02}", amount % 100))
+        };
+        let digits = whole.to_string();
+        let mut grouped = String::new();
+        for (index, digit) in digits.chars().enumerate() {
+            if index > 0 && (digits.len() - index).is_multiple_of(3) {
+                grouped.push(',');
+            }
+            grouped.push(digit);
+        }
+        format!("{grouped}{fraction} {}", self.code)
+    }
+
     /// What a price without its decimal point is multiplied by to get Stripe's amount.
     ///
     /// ISK and UGX have no decimals, but Stripe still counts them in hundredths.
@@ -69,6 +88,21 @@ mod tests {
     fn knows_every_zero_decimal_currency() {
         for code in ZERO_DECIMAL {
             assert_eq!(Currency::from_code(code).unwrap().decimals(), 0, "{code}");
+        }
+    }
+
+    #[test]
+    fn formats_amounts() {
+        for (code, amount, expected) in [
+            ("USD", 5, "0.05 USD"),
+            ("USD", 2400, "24.00 USD"),
+            ("USD", 99_999, "999.99 USD"),
+            ("USD", 123_456_789, "1,234,567.89 USD"),
+            ("JPY", 2400, "2,400 JPY"),
+            ("ISK", 240_000, "2,400 ISK"),
+        ] {
+            let currency = Currency::from_code(code).unwrap();
+            assert_eq!(currency.format(amount), expected);
         }
     }
 
