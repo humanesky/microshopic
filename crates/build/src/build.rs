@@ -104,7 +104,11 @@ pub fn build(folder: &Path, shop: CheckedShop) -> io::Result<usize> {
             (sku.as_str(), entry)
         })
         .collect();
-    let catalog = json!({ "currency": shop.shop.currency.code(), "products": for_sale });
+    let catalog = json!({
+        "currency": shop.shop.currency.code(),
+        "products": for_sale,
+        "shipping": shop.shop.shipping.prices,
+    });
     output.write("catalog.json", catalog.to_string())?;
     Ok(products.len())
 }

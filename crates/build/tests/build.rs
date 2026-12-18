@@ -95,7 +95,7 @@ fn builds_pages_and_the_catalog() {
     assert_eq!(assets.count(), 1, "only the style, not the hidden picture");
     assert_eq!(
         shop.read("catalog.json"),
-        r#"{"currency":"USD","products":{"cup":{"name":"Cup","price":2400},"mug":{"name":"Mug","price":2400}}}"#
+        r#"{"currency":"USD","products":{"cup":{"name":"Cup","price":2400},"mug":{"name":"Mug","price":2400}},"shipping":{"US":500}}"#
     );
 }
 

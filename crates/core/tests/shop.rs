@@ -1,4 +1,6 @@
-use microshopic_core::{Currency, parse_shop};
+use microshopic_core::{Country, Currency, parse_shop};
+
+const SHIPPING: &str = "[shipping]\nUS = \"5\"\n";
 
 #[test]
 fn reads_a_shop() {
@@ -6,7 +8,7 @@ fn reads_a_shop() {
         "name = \"Mug shop\"\ncurrency = \"JPY\"\n",
         "\u{feff}# My shop\r\n\r\ncurrency = \"jpy\" # yen\r\nname = 'Mug shop'",
     ] {
-        let shop = parse_shop(source).unwrap();
+        let shop = parse_shop(&format!("{source}\n{SHIPPING}")).unwrap();
         assert_eq!(shop.name, "Mug shop");
         assert_eq!(shop.currency.code(), "JPY");
     }
@@ -14,7 +16,10 @@ fn reads_a_shop() {
 
 #[test]
 fn reports_every_problem_and_keeps_a_valid_currency() {
-    let invalid = parse_shop("name = Mug shop\ncurrency = \"EUR\"\ntheme = \"x\"\n").unwrap_err();
+    let invalid = parse_shop(&format!(
+        "name = Mug shop\ncurrency = \"EUR\"\ntheme = \"x\"\n{SHIPPING}"
+    ))
+    .unwrap_err();
     assert_eq!(invalid.currency, Currency::from_code("EUR"));
     let found: Vec<(usize, &str, &str)> = invalid
         .problems
@@ -41,7 +46,7 @@ fn reports_every_problem_and_keeps_a_valid_currency() {
 #[test]
 fn the_right_currency_wins_over_a_misspelled_setting() {
     let source = "name = \"Shop\"\ncurency = \"EUR\"\ncurrency = \"JPY\"\n";
-    let invalid = parse_shop(source).unwrap_err();
+    let invalid = parse_shop(&format!("{source}{SHIPPING}")).unwrap_err();
     assert_eq!(invalid.currency, Currency::from_code("JPY"));
     assert_eq!(invalid.problems.len(), 1);
 }
@@ -50,7 +55,7 @@ fn the_right_currency_wins_over_a_misspelled_setting() {
 fn a_broken_currency_does_not_fall_back_to_a_misspelled_setting() {
     for broken in ["\"BAD\"", "USD", "5", ""] {
         let source = format!("name = \"Shop\"\ncurency = \"JPY\"\ncurrency = {broken}\n");
-        let invalid = parse_shop(&source).unwrap_err();
+        let invalid = parse_shop(&format!("{source}{SHIPPING}")).unwrap_err();
         assert_eq!(invalid.currency, None, "{broken}");
         assert_eq!(invalid.problems.len(), 2, "{broken}");
     }
@@ -66,7 +71,7 @@ fn explains_broken_currencies() {
         ("currency = \"BTC\"", codes),
         ("currency =", codes),
     ] {
-        let invalid = parse_shop(&format!("name = \"Shop\"\n{line}\n")).unwrap_err();
+        let invalid = parse_shop(&format!("name = \"Shop\"\n{line}\n{SHIPPING}")).unwrap_err();
         assert_eq!(invalid.currency, None, "{line}");
         assert_eq!(invalid.problems.len(), 1, "{line}");
         assert_eq!(invalid.problems[0].line, 2, "{line}");
@@ -75,8 +80,167 @@ fn explains_broken_currencies() {
 }
 
 #[test]
-fn an_empty_file_misses_both_settings() {
+fn an_empty_file_misses_every_setting() {
     let problems = parse_shop("").unwrap_err().problems;
     let messages: Vec<&str> = problems.iter().map(|p| p.message.as_str()).collect();
-    assert_eq!(messages, ["The name is missing", "The currency is missing"]);
+    assert_eq!(
+        messages,
+        [
+            "The name is missing",
+            "The currency is missing",
+            "The shipping prices are missing"
+        ]
+    );
+}
+
+fn shop(currency: &str, rest: &str) -> String {
+    format!("name = \"Shop\"\ncurrency = \"{currency}\"\n{rest}\n")
+}
+
+#[test]
+fn reads_shipping_prices() {
+    let price = |source: &str, code: &str| {
+        let shop = parse_shop(source).unwrap();
+        shop.shipping.price(Country::from_code(code).unwrap())
+    };
+    let everywhere = shop(
+        "USD",
+        "\n[shipping] # per order\nUS = \"5.00\"\n\n# Free\nNO = \"0.00\"\nOTHER = \"15\"",
+    );
+    assert_eq!(price(&everywhere, "US"), Some(500));
+    assert_eq!(price(&everywhere, "NO"), Some(0));
+    assert_eq!(price(&everywhere, "JP"), Some(1500));
+
+    let one_country = shop("ISK", "[shipping]\nIS = \"900\"");
+    assert_eq!(price(&one_country, "IS"), Some(90_000));
+    assert_eq!(price(&one_country, "US"), None);
+}
+
+#[test]
+fn explains_broken_shipping() {
+    let codes = "Use a two-letter code such as US, or OTHER for all other countries";
+    let quotes = "The price for US must be in quotes";
+    for (line, message, help) in [
+        ("US = 5.00", quotes, "Write it like this: US = \"5.00\""),
+        ("US = free", quotes, "Write it like this: US = \"0\""),
+        (
+            "US = \"$5\"",
+            "plain number",
+            "Write it like this: US = \"5\"",
+        ),
+        (
+            "CA = \"cheap\"",
+            "plain number",
+            "For example: CA = \"5.00\"",
+        ),
+        (
+            "US / 5.00",
+            "must be an = sign after \"US\"",
+            "For example: US = \"5.00\"",
+        ),
+        (
+            "US: \"5.00\"",
+            "must be an = sign",
+            "Write it like this: US = \"5.00\"",
+        ),
+        (
+            "UK = \"5.00\"",
+            "no country code \"UK\"",
+            "Did you mean \"GB\"?",
+        ),
+        (
+            "us = \"5.00\"",
+            "no country code \"us\"",
+            "Did you mean \"US\"?",
+        ),
+        (
+            "Canada = \"5.00\"",
+            "no country code \"Canada\"",
+            "Did you mean \"CA\"?",
+        ),
+        (
+            "Other = \"5.00\"",
+            "no country code",
+            "Did you mean \"OTHER\"?",
+        ),
+        ("XX = \"5.00\"", "no country code \"XX\"", codes),
+        (
+            "EU = \"5.00\"",
+            "no country code",
+            "Add a line for each country, such as DE or FR",
+        ),
+        ("5.00", "not a setting", "Write a country code and a price"),
+        (
+            "JP = \"1\"\nJP = \"2\"",
+            "The price for JP is already set on line 4",
+            "Remove one",
+        ),
+        (
+            "US = \"1\"\n[shipping]",
+            "already a [shipping] line on line 3",
+            "Remove this line",
+        ),
+        (
+            "US = \"1\"\n[theme]",
+            "no section called [theme]",
+            "The only section is [shipping]",
+        ),
+        ("US = \"1\"\nname = \"Two\"", "already set", "Remove one"),
+        (
+            "",
+            "no shipping prices below this line",
+            "like this: OTHER = \"5.00\"",
+        ),
+    ] {
+        let problems = parse_shop(&shop("USD", &format!("[shipping]\n{line}")));
+        let problems = problems.unwrap_err().problems;
+        let found = problems
+            .iter()
+            .find(|p| p.message.contains(message) && p.help.contains(help));
+        assert!(found.is_some(), "{line}: {problems:?}");
+        let expected = if line.contains("name") { 2 } else { 1 };
+        assert_eq!(problems.len(), expected, "{line}: {problems:?}");
+    }
+}
+
+#[test]
+fn explains_misplaced_lines() {
+    for (source, line, message, help) in [
+        (
+            "name = \"Shop\"\n[shipping]\nUS = \"500\"\ncurrency = \"JPY\"",
+            4,
+            "wrong place",
+            "Move it above the line that says [shipping]",
+        ),
+        (
+            "name = \"Shop\"\ncurrency = \"USD\"\n[shiping]\nUS = \"5.00\"",
+            3,
+            "no section called [shiping]",
+            "Did you mean [shipping]?",
+        ),
+    ] {
+        let problems = parse_shop(source).unwrap_err().problems;
+        assert_eq!(problems.len(), 1, "{problems:?}");
+        assert_eq!(problems[0].line, line);
+        assert!(problems[0].message.contains(message), "{problems:?}");
+        assert_eq!(problems[0].help, help);
+    }
+
+    for header in ["[shipping", "[[shipping]]", "[shipping]]", "[shipping] US"] {
+        let source = shop("USD", &format!("{header}\nUS = \"5.00\""));
+        let problems = parse_shop(&source).unwrap_err().problems;
+        assert_eq!(problems.len(), 1, "{header}: {problems:?}");
+        assert_eq!(problems[0].line, 3, "{header}");
+        assert_eq!(problems[0].help, "Replace it with [shipping]", "{header}");
+    }
+    assert!(parse_shop(&shop("USD", "[ shipping ] # per order\nUS = \"5.00\"")).is_ok());
+
+    let no_header = shop("USD", "US = \"5.00\"");
+    let problems = parse_shop(&no_header).unwrap_err().problems;
+    assert_eq!(problems.len(), 2);
+    assert_eq!(problems[1].line, 3);
+    assert_eq!(
+        problems[1].help,
+        "Move it below a line that says [shipping]"
+    );
 }

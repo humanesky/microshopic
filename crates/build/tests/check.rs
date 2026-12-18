@@ -30,7 +30,10 @@ fn accepts_a_valid_shop() {
 #[test]
 fn reports_problems_from_every_file() {
     let shop = TestShop::new("every-file");
-    shop.write("shop.toml", "name = Mug shop\ncurrency = \"JPY\"\n");
+    shop.write(
+        "shop.toml",
+        "name = Mug shop\ncurrency = \"JPY\"\n[shipping]\nUS = \"0\"\n",
+    );
     shop.write("products/cup/product.md", PRODUCT.replace("24.00", "2400"));
     shop.write("products/cup/main.heic", "x");
 
@@ -67,7 +70,8 @@ fn reports_missing_files() {
         [
             "shop.toml",
             "The shop.toml file is missing",
-            "Add it with these two lines: name = \"My shop\" and currency = \"USD\"",
+            "Add it with these lines: name = \"My shop\", currency = \"USD\", [shipping] and \
+             OTHER = \"5.00\"",
         ],
         ["products/cap", missing, "Rename Product.md to product.md"],
         ["products/cup", missing, "Rename Cup.md to product.md"],
@@ -90,7 +94,10 @@ fn reports_missing_files() {
 #[test]
 fn an_unknown_currency_does_not_cause_price_problems() {
     let shop = TestShop::new("unknown-currency");
-    shop.write("shop.toml", "name = \"Shop\"\ncurrency = \"BTC\"\n");
+    shop.write(
+        "shop.toml",
+        "name = \"Shop\"\ncurrency = \"BTC\"\n[shipping]\nUS = \"500\"\n",
+    );
     shop.write("products/cup/product.md", PRODUCT.replace("24.00", "2400"));
     shop.assert_problems(&[[
         "shop.toml, line 2",

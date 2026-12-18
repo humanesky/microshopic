@@ -162,7 +162,7 @@ impl Fields for ProductFields {
         }
     }
 
-    fn example(&self, key: &str) -> &'static str {
+    fn example(&self, key: &str) -> String {
         match key {
             "name" => "name = \"Blue mug\"",
             "price" if self.currency.decimals() == 0 => "price = \"2400\"",
@@ -170,6 +170,7 @@ impl Fields for ProductFields {
             "status" => "status = \"available\"",
             _ => "order = 10",
         }
+        .to_owned()
     }
 
     fn options(&self, key: &str) -> Option<String> {
@@ -289,7 +290,7 @@ fn is_mistyped_fence(line: &str) -> bool {
 
 fn looks_like_setting(line: &str) -> bool {
     !is_mistyped_fence(line)
-        && split_setting(line, &KEYS).is_some_and(|setting| {
+        && split_setting(line, |key| KEYS.contains(&key)).is_some_and(|setting| {
             !setting.key.is_empty()
                 && setting
                     .key

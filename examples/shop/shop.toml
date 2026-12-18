@@ -1,2 +1,7 @@
 name = "Example shop"
 currency = "USD"
+
+[shipping]
+US = "5.00"
+CA = "6.00"
+OTHER = "15.00"

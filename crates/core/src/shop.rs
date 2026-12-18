@@ -1,14 +1,17 @@
 use toml::Value;
 
 use crate::{
-    Currency, Problem,
-    settings::{Fields, Reader, as_text, quote},
+    Country, Currency, Problem, Shipping,
+    settings::{Fields, Reader, as_text, quote, split_setting},
+    shipping,
+    suggest::closest,
 };
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Shop {
     pub name: String,
     pub currency: Currency,
+    pub shipping: Shipping,
 }
 
 /// A `shop.toml` with problems.
@@ -26,23 +29,112 @@ pub fn parse_shop(source: &str) -> Result<Shop, InvalidShop> {
         name: None,
         currency: None,
     });
-    for (index, line) in source.lines().enumerate() {
-        reader.read_line(index + 1, line);
+    // The line that says [shipping], and the lines below it.
+    let mut header = None;
+    let mut shipping_lines = Vec::new();
+    for (index, text) in source.lines().enumerate() {
+        let line = index + 1;
+        if let Some((section, is_right)) = section_name(text) {
+            read_header(line, section, &mut header, &mut reader.problems);
+            if section == "shipping" && header == Some(line) && !is_right {
+                reader.problems.push(Problem::new(
+                    line,
+                    "This line isn't written correctly",
+                    "Replace it with [shipping]",
+                ));
+            }
+        } else if header.is_none() {
+            reader.read_line(line, text);
+        } else if is_shop_setting(text) {
+            reader.problems.push(Problem::new(
+                line,
+                "This setting is in the wrong place",
+                "Move it above the line that says [shipping]",
+            ));
+            reader.read_line(line, text);
+        } else {
+            shipping_lines.push((line, text));
+        }
     }
     reader.require("name", 1);
     reader.require("currency", 1);
 
     let mut problems = reader.problems;
-    match reader.fields {
-        ShopFields {
-            name: Some(name),
-            currency: Some(currency),
-        } if problems.is_empty() => Ok(Shop { name, currency }),
-        ShopFields { currency, .. } => {
+    let ShopFields { name, currency } = reader.fields;
+    let shipping = if let Some(header) = header {
+        // USD accepts whole prices and prices with decimals, so an unknown currency doesn't cause
+        // misleading problems.
+        let currency = currency.unwrap_or(Currency::USD);
+        shipping::parse(&shipping_lines, header, currency)
+            .map_err(|found| problems.extend(found))
+            .ok()
+    } else {
+        problems.push(Problem::new(
+            1,
+            "The shipping prices are missing",
+            "Add a line that says [shipping]. Below it, add a line for each country, for example \
+             US = \"5.00\"",
+        ));
+        None
+    };
+
+    match (name, currency, shipping) {
+        (Some(name), Some(currency), Some(shipping)) if problems.is_empty() => Ok(Shop {
+            name,
+            currency,
+            shipping,
+        }),
+        _ => {
             problems.sort_by_key(|problem| problem.line);
             Err(InvalidShop { currency, problems })
         }
     }
+}
+
+/// Returns `x` for a line that says `[x]`, and whether its brackets are right.
+fn section_name(line: &str) -> Option<(&str, bool)> {
+    let line = line.split('#').next()?.trim();
+    let inside = line.strip_prefix('[')?;
+    let name = inside.trim_start_matches(['[', ' ']);
+    let name = name.split(']').next()?.trim();
+    let is_right = inside.strip_suffix(']').map(str::trim) == Some(name);
+    Some((name, is_right))
+}
+
+fn read_header(
+    line: usize,
+    section: &str,
+    header: &mut Option<usize>,
+    problems: &mut Vec<Problem>,
+) {
+    let is_shipping = section == "shipping";
+    if is_shipping && let Some(first) = header {
+        problems.push(Problem::new(
+            line,
+            format!("There is already a [shipping] line on line {first}"),
+            "Remove this line and keep all shipping prices together",
+        ));
+    } else if is_shipping {
+        *header = Some(line);
+    } else if closest(section, &["shipping"]).is_some() {
+        problems.push(Problem::new(
+            line,
+            format!("There is no section called [{section}]"),
+            "Did you mean [shipping]?",
+        ));
+        header.get_or_insert(line);
+    } else {
+        problems.push(Problem::new(
+            line,
+            format!("There is no section called [{section}]"),
+            "Remove this line. The only section is [shipping]",
+        ));
+    }
+}
+
+fn is_shop_setting(line: &str) -> bool {
+    let is_known = |key: &str| ShopFields::find(key).is_some();
+    split_setting(line.trim(), is_known).is_some_and(|setting| is_known(setting.key))
 }
 
 struct ShopFields {
@@ -87,12 +179,13 @@ impl Fields for ShopFields {
         Some(quote(code))
     }
 
-    fn example(&self, key: &str) -> &'static str {
+    fn example(&self, key: &str) -> String {
         if key == "name" {
             "name = \"My shop\""
         } else {
             "currency = \"USD\""
         }
+        .to_owned()
     }
 
     fn options(&self, key: &str) -> Option<String> {
@@ -105,6 +198,14 @@ impl Fields for ShopFields {
         Some(match key {
             "title" => "Use \"name\" for the shop's name",
             "theme" | "allowed_font_hosts" => "Remove this line: themes are not supported yet",
+            "shipping" | "ship_to" => {
+                "Write [shipping] on its own line. Below it, add a line for each country, for \
+                 example US = \"5.00\""
+            }
+            "other" => "Move it below a line that says [shipping]",
+            _ if key.len() == 2 && Country::guess(key).is_some() => {
+                "Move it below a line that says [shipping]"
+            }
             _ => return None,
         })
     }

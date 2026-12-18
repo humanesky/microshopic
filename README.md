@@ -72,14 +72,26 @@ The description is Markdown without HTML. It can show a picture from the product
 
 ## Shop settings
 
-`shop.toml` has two required settings:
+`shop.toml` has the shop's name, its currency and what shipping costs:
 
 ```toml
 name = "Mug shop"
 currency = "USD"
+
+[shipping]
+US = "5.00"
+CA = "6.00"
+OTHER = "15.00"
 ```
 
 The currency is a three-letter code that [Stripe supports](https://docs.stripe.com/currencies).
+
+Below `[shipping]`, each line is a [two-letter country code](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2) and the price of shipping one order there, however many items it has. The United Kingdom is `GB`.
+
+- `OTHER` is the price for every country that isn't listed. Leave it out to ship only to the listed countries.
+- `"0"` means free shipping.
+
+Customers will choose their country in the cart, before they pay.
 
 ## Checking a shop
 
