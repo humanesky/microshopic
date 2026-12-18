@@ -45,10 +45,14 @@ impl<'a> Order<'a> {
             if key == "country" {
                 country = Country::from_code(&value);
             } else if let Some(sku) = key.strip_prefix("item-") {
-                if value.is_empty() || value == "0" {
+                let quantity = if value.is_empty() {
+                    0
+                } else {
+                    value.parse().ok().filter(|n| *n <= MAX_QUANTITY)?
+                };
+                if quantity == 0 {
                     continue;
                 }
-                let quantity = value.parse().ok().filter(|n| *n <= MAX_QUANTITY)?;
                 let (sku, product) = catalog.products.get_key_value(sku)?;
                 items.insert(sku.as_str(), (product, quantity));
             }
@@ -206,6 +210,8 @@ mod tests {
             "",
             "country=US",
             "item-mug=0&country=US",
+            "item-mug=00&country=US",
+            "item-mug=&country=US",
             "item-mug=1",
             "item-mug=1&item-sold=1&country=US",
             "item-mug=-1&country=US",

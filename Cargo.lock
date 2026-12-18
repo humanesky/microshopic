@@ -520,6 +520,7 @@ name = "microshopic-worker"
 version = "0.1.0"
 dependencies = [
  "form_urlencoded",
+ "futures-util",
  "microshopic-core",
  "serde",
  "serde_json",

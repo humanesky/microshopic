@@ -2,6 +2,7 @@
 
 mod order;
 
+use futures_util::StreamExt;
 use serde::Deserialize;
 use worker::{
     Context, Env, Error, Fetch, Headers, Method, Request, RequestInit, Response, Result, Url,
@@ -40,10 +41,9 @@ async fn fetch(request: Request, env: Env, _context: Context) -> Result<Response
 
 /// Returns the address of Stripe's payment page, or `None` if the cart doesn't fit the catalog.
 async fn check_out(mut request: Request, env: &Env, url: &Url) -> Result<Option<Url>> {
-    let form = request.text().await?;
-    if form.len() > MAX_FORM_BYTES {
+    let Some(form) = read_form(&mut request).await? else {
         return Ok(None);
-    }
+    };
     let website = env.assets("ASSETS")?;
     let mut catalog = website.fetch(url.join("/catalog.json")?, None).await?;
     let catalog: Catalog = catalog.json().await?;
@@ -52,6 +52,22 @@ async fn check_out(mut request: Request, env: &Env, url: &Url) -> Result<Option<
     };
     let body = order.to_stripe(&url.origin().ascii_serialization());
     create_session(env, body).await.map(Some)
+}
+
+/// Reads the form, or returns `None` if it's missing, too large or not text. Stops reading at the
+/// limit, so a huge request can't fill the Worker's memory.
+async fn read_form(request: &mut Request) -> Result<Option<String>> {
+    let Ok(mut body) = request.stream() else {
+        return Ok(None);
+    };
+    let mut form = Vec::new();
+    while let Some(chunk) = body.next().await {
+        form.extend(chunk?);
+        if form.len() > MAX_FORM_BYTES {
+            return Ok(None);
+        }
+    }
+    Ok(String::from_utf8(form).ok())
 }
 
 async fn create_session(env: &Env, body: String) -> Result<Url> {
