@@ -34,8 +34,15 @@ pub fn parse_shop(source: &str) -> Result<Shop, InvalidShop> {
     let mut shipping_lines = Vec::new();
     for (index, text) in source.lines().enumerate() {
         let line = index + 1;
-        if let Some(section) = section_name(text) {
+        if let Some((section, is_right)) = section_name(text) {
             read_header(line, section, &mut header, &mut reader.problems);
+            if section == "shipping" && header == Some(line) && !is_right {
+                reader.problems.push(Problem::new(
+                    line,
+                    "This line isn't written correctly",
+                    "Replace it with [shipping]",
+                ));
+            }
         } else if header.is_none() {
             reader.read_line(line, text);
         } else if is_shop_setting(text) {
@@ -84,10 +91,14 @@ pub fn parse_shop(source: &str) -> Result<Shop, InvalidShop> {
     }
 }
 
-/// Returns `x` for a line that says `[x]`.
-fn section_name(line: &str) -> Option<&str> {
-    let line = line.split('#').next()?.trim().strip_prefix('[')?;
-    Some(line.trim_matches(['[', ']', ' ']))
+/// Returns `x` for a line that says `[x]`, and whether its brackets are right.
+fn section_name(line: &str) -> Option<(&str, bool)> {
+    let line = line.split('#').next()?.trim();
+    let inside = line.strip_prefix('[')?;
+    let name = inside.trim_start_matches(['[', ' ']);
+    let name = name.split(']').next()?.trim();
+    let is_right = inside.strip_suffix(']').map(str::trim) == Some(name);
+    Some((name, is_right))
 }
 
 fn read_header(

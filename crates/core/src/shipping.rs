@@ -98,7 +98,7 @@ impl Fields for ShippingFields {
     fn suggest(&self, _key: &str, text: &str) -> Option<String> {
         let decimals = self.currency.decimals();
         if text.eq_ignore_ascii_case("free") {
-            return Some(quote(if decimals == 0 { "0" } else { "0.00" }));
+            return Some(quote("0"));
         }
         if price::parse_or_free(text, decimals).is_ok() {
             return Some(quote(text));

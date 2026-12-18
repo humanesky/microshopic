@@ -122,7 +122,7 @@ fn explains_broken_shipping() {
     let quotes = "The price for US must be in quotes";
     for (line, message, help) in [
         ("US = 5.00", quotes, "Write it like this: US = \"5.00\""),
-        ("US = free", quotes, "Write it like this: US = \"0.00\""),
+        ("US = free", quotes, "Write it like this: US = \"0\""),
         (
             "US = \"$5\"",
             "plain number",
@@ -225,6 +225,15 @@ fn explains_misplaced_lines() {
         assert!(problems[0].message.contains(message), "{problems:?}");
         assert_eq!(problems[0].help, help);
     }
+
+    for header in ["[shipping", "[[shipping]]", "[shipping]]", "[shipping] US"] {
+        let source = shop("USD", &format!("{header}\nUS = \"5.00\""));
+        let problems = parse_shop(&source).unwrap_err().problems;
+        assert_eq!(problems.len(), 1, "{header}: {problems:?}");
+        assert_eq!(problems[0].line, 3, "{header}");
+        assert_eq!(problems[0].help, "Replace it with [shipping]", "{header}");
+    }
+    assert!(parse_shop(&shop("USD", "[ shipping ] # per order\nUS = \"5.00\"")).is_ok());
 
     let no_header = shop("USD", "US = \"5.00\"");
     let problems = parse_shop(&no_header).unwrap_err().problems;

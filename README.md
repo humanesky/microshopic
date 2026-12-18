@@ -89,7 +89,7 @@ The currency is a three-letter code that [Stripe supports](https://docs.stripe.c
 Below `[shipping]`, each line is a [two-letter country code](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2) and the price of shipping one order there, however many items it has. The United Kingdom is `GB`.
 
 - `OTHER` is the price for every country that isn't listed. Leave it out to ship only to the listed countries.
-- `"0.00"` means free shipping.
+- `"0"` means free shipping.
 
 Customers will choose their country in the cart, before they pay.
 
