@@ -49,6 +49,15 @@ impl Currency {
         }
     }
 
+    /// What an amount from a [`Product`](crate::Product) is divided by to get the price people see.
+    pub fn divisor(self) -> u64 {
+        if self.decimals() == 0 {
+            self.stripe_factor()
+        } else {
+            100
+        }
+    }
+
     /// Writes an amount from a [`Product`](crate::Product) for people, such as `1,200.00 USD`.
     pub fn format(self, amount: u64) -> String {
         let amount = amount / self.stripe_factor();

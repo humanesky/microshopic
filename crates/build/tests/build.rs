@@ -92,11 +92,63 @@ fn builds_pages_and_the_catalog() {
     assert!(!shop.exists("site/plate.html"));
     assert!(shop.exists("site/404.html"));
     let assets = fs::read_dir(shop.0.join(".microshopic/site/_shop")).unwrap();
-    assert_eq!(assets.count(), 1, "only the style, not the hidden picture");
     assert_eq!(
-        shop.read("catalog.json"),
-        r#"{"currency":"USD","products":{"cup":{"name":"Cup","price":2400},"mug":{"name":"Mug","price":2400}},"shipping":{"US":500}}"#
+        assets.count(),
+        2,
+        "only the style and the script, not the hidden picture"
     );
+    assert_eq!(
+        shop.read("site/catalog.json"),
+        r#"{"currency":"USD","products":{"cup":{"image":null,"name":"Cup","price":2400},"mug":{"image":null,"name":"Mug","price":2400}},"shipping":{"US":500}}"#
+    );
+}
+
+#[test]
+fn only_products_for_sale_can_be_bought() {
+    let shop = TestShop::new("build-cart");
+    shop.write(
+        "products/cup/product.md",
+        product("Cup", "status = \"sold\""),
+    );
+    shop.write("products/mug/main.jpg", jpeg());
+    shop.build();
+
+    let cart = shop.read("site/cart.html");
+    assert!(
+        cart.contains("name=\"item-mug\"") && !cart.contains("cup"),
+        "{cart}"
+    );
+    assert!(shop.read("site/mug.html").contains("Add to cart"));
+    assert!(!shop.read("site/cup.html").contains("Add to cart"));
+    let image = between(&shop.read("site/catalog.json"), "\"image\":\"", "\"").to_owned();
+    assert!(shop.exists(&format!("site{image}")));
+}
+
+#[test]
+fn lists_the_countries_the_shop_ships_to() {
+    let shop = TestShop::new("build-countries");
+    let countries = |shipping: &str| {
+        let shop_file = SHOP.replace("US = \"5.00\"", shipping);
+        shop.write("shop.toml", shop_file);
+        shop.build();
+        let cart = shop.read("site/cart.html");
+        between(&cart, "required>", "</select>").to_owned()
+    };
+    assert_eq!(
+        countries("US = \"5.00\""),
+        r#"<option value="US" data-price="500">United States (5.00 USD)</option>"#
+    );
+    assert_in_order(
+        &countries("US = \"5.00\"\nCA = \"0\""),
+        &[
+            "Choose a country",
+            "Canada (0.00 USD)",
+            "United States (5.00 USD)",
+        ],
+    );
+    let everywhere = countries("US = \"5.00\"\nOTHER = \"9.00\"");
+    assert_eq!(everywhere.matches("<option").count(), 238);
+    assert!(everywhere.contains(r#"value="JP" data-price="900">Japan<"#));
 }
 
 #[test]
@@ -139,9 +191,17 @@ fn escapes_text_from_shop_files() {
     );
     shop.write("products/mug/\"><script>.jpg", jpeg());
     shop.build();
-    for page in ["site/index.html", "site/mug.html", "site/404.html"] {
+    for page in [
+        "site/index.html",
+        "site/mug.html",
+        "site/404.html",
+        "site/cart.html",
+    ] {
         let page = shop.read(page);
-        assert!(!page.contains("<script") && !page.contains("<b>"), "{page}");
+        assert!(
+            !page.contains("<script>") && !page.contains("<b>"),
+            "{page}"
+        );
     }
 }
 
