@@ -1,7 +1,7 @@
 name: Release
 
 # Builds the npm package and tries it on every system. A tag such as v0.1.0 also sends it to npm,
-# where a maintainer has to approve it.
+# where a maintainer has to approve it, and publishes its release notes on GitHub.
 on:
   pull_request:
     paths: [npm/**, .github/workflows/release.yml]
@@ -88,6 +88,8 @@ jobs:
         with:
           name: worker
           path: npm/worker
+      - name: Every version needs release notes
+        run: test -s "notes/$(node -p 'require("./npm/package.json").version').md"
       - run: node npm/pack.mjs
       - uses: actions/upload-artifact@v7
         with:
@@ -160,3 +162,17 @@ jobs:
         run: test "$GITHUB_REF_NAME" = "v$(node -p 'require("./npm/package.json").version')"
       - run: npm install --global npm@11.21.3
       - run: npm stage publish ./package/microshopic-*.tgz
+
+  # Dependabot shows these notes to shop owners when it suggests the update.
+  notes:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: gh release create "$GITHUB_REF_NAME" --verify-tag --title "Microshopic ${GITHUB_REF_NAME#v}" --notes-file "notes/${GITHUB_REF_NAME#v}.md"
+        env:
+          GH_TOKEN: ${{ github.token }}

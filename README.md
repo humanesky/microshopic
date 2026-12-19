@@ -43,7 +43,7 @@ You can also copy the `template` folder yourself and deploy it with Wrangler fro
 
 **To update**, change the version of the package. Each shop uses one exact version, so it changes only when you choose to update:
 
-- **On GitHub**, Dependabot opens a pull request when there is a new version. Merging it updates your shop.
+- **On GitHub**, Dependabot looks for a new version every week and opens a pull request that says what's new. Merging it updates your shop.
 - **Anywhere else**, run `npm install --save-exact microshopic@latest` and commit the result, or use a tool such as Renovate.
 
 To undo an update, revert the commit. A release that needs changes to your product files or settings will be a new major version, and `microshopic check` will explain what to change.
@@ -174,7 +174,7 @@ Stripe Tax isn't available to businesses in [every country](https://docs.stripe.
 
 ## Themes
 
-> Themes need version 0.3.0 of the `microshopic` package, which isn't released yet.
+> Themes need version 0.3.0 or later of the `microshopic` package.
 
 `theme` in `shop.toml` changes the look of the shop. Built in are `"default"`, `"paper"` and `"night"`:
 
@@ -202,9 +202,9 @@ cargo run -- build template
 
 The `npm` folder holds the npm package. The release workflow builds the Worker and the build tool for Linux, macOS and Windows, then tries the package on each system. It also runs on pull requests that change the package, without publishing.
 
-1. Change `version` in `npm/package.json` through a pull request.
+1. In a pull request, change `version` in `npm/package.json` and add `notes/<version>.md`. Write the notes for shop owners: what's new, and first of all whether they have to change anything. Dependabot shows them in the pull request that updates a shop.
 2. After merging it, push a tag with the same version, such as `v0.1.0`.
-3. When the workflow has finished, approve the new version under **Staged Packages** on npmjs.com. It isn't public until then.
+3. When the workflow has finished, approve the new version under **Staged Packages** on npmjs.com. It isn't public until then. The workflow has already published the notes as a GitHub release, so approve it soon.
 4. Change the version in `template`, so new shops start with it: run `npm install --save-exact microshopic@latest` there and open a pull request. Anything in the template that needs the new version goes in the same pull request.
 
 npm trusts the workflow directly, so no npm token is stored on GitHub. This has to be set up once:

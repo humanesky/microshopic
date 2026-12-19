@@ -1,6 +1,6 @@
 # Themes
 
-> Themes need version 0.3.0 of the `microshopic` package, which isn't released yet.
+> Themes need version 0.3.0 or later of the `microshopic` package.
 
 A theme changes the colors, fonts, spacing and round corners of a shop. The layout always stays the same.
 
