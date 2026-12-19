@@ -1,10 +1,10 @@
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     fs, io,
     path::{Path, PathBuf},
 };
 
-use microshopic_core::Status;
+use microshopic_core::{FontImport, Status};
 use rayon::prelude::*;
 use serde_json::json;
 use sha2::{Digest, Sha256};
@@ -84,7 +84,7 @@ pub fn build(folder: &Path, shop: CheckedShop) -> io::Result<usize> {
         })
         .collect::<io::Result<Vec<ListedProduct>>>()?;
 
-    let style = output.add_asset(STYLE.as_bytes(), "css")?;
+    let style = output.add_asset(format!("{}\n{STYLE}", shop.theme.css).as_bytes(), "css")?;
     let cart_script = output.add_asset(CART_SCRIPT.as_bytes(), "js")?;
     let menu_script = output.add_asset(MENU_SCRIPT.as_bytes(), "js")?;
     let page_folder = folder.join(check_pages::FOLDER);
@@ -95,6 +95,7 @@ pub fn build(folder: &Path, shop: CheckedShop) -> io::Result<usize> {
     let page = pages::Context {
         shop: &shop.shop,
         style: &style,
+        fonts: &shop.theme.fonts,
         cart_script: &cart_script,
         menu_script: &menu_script,
         pages: &shop.pages.pages,
@@ -111,7 +112,7 @@ pub fn build(folder: &Path, shop: CheckedShop) -> io::Result<usize> {
         let path = format!("site/{}.html", text.slug);
         output.write(&path, pages::text(&page, text, &page_images))?;
     }
-    output.write("site/_headers", headers())?;
+    output.write("site/_headers", headers(&shop.theme.fonts))?;
 
     let for_sale: BTreeMap<&str, serde_json::Value> = products
         .iter()
@@ -153,13 +154,25 @@ fn sort_images(images: &mut Vec<String>) {
     }
 }
 
-/// The security policy allows only what the pages use: their own files, and sending the cart to
+/// The security policy allows only what the pages use: their own files, the theme's fonts, and sending the cart to
 /// the Worker, which redirects to Stripe.
-fn headers() -> String {
+fn headers(fonts: &[FontImport]) -> String {
+    let hosts = |host: fn(&FontImport) -> &str| {
+        let hosts: BTreeSet<&str> = fonts.iter().map(host).collect();
+        hosts
+            .iter()
+            .map(|host| format!(" https://{host}"))
+            .collect::<String>()
+    };
+    let styles = hosts(|font| font.style_host);
+    let fonts = match hosts(|font| font.file_host) {
+        hosts if hosts.is_empty() => hosts,
+        hosts => format!(" font-src{hosts};"),
+    };
     format!(
         "/*
   Content-Security-Policy: default-src 'none'; img-src 'self'; script-src 'self'; \
-style-src 'self'; base-uri 'none'; form-action 'self' https://checkout.stripe.com; \
+style-src 'self'{styles};{fonts} base-uri 'none'; form-action 'self' https://checkout.stripe.com; \
 frame-ancestors 'none'
   Referrer-Policy: strict-origin-when-cross-origin
   X-Content-Type-Options: nosniff

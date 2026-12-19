@@ -1,0 +1,20 @@
+{
+  "$description": "Dark, with an amber button.",
+  "color": {
+    "$type": "color",
+    "background": { "$value": "#15171c" },
+    "surface": { "$value": "#22252d" },
+    "text": { "$value": "#eceae4" },
+    "muted": { "$value": "#a5a6ad" },
+    "link": { "$value": "#f2b84b" },
+    "border": { "$value": "#343843" },
+    "control": { "$value": "#7b808d" },
+    "button": { "$value": "{color.link}" },
+    "button-text": { "$value": "#1b1608" }
+  },
+  "radius": {
+    "$type": "dimension",
+    "picture": { "$value": { "value": 12, "unit": "px" } },
+    "control": { "$value": { "value": 999, "unit": "px" } }
+  }
+}

@@ -9,6 +9,8 @@ publish.workspace = true
 
 [dependencies]
 pulldown-cmark = { version = "0.13.6", default-features = false, features = ["html"] }
+serde = "1"
+serde_json = { version = "1", features = ["raw_value"] }
 toml = "1.2.3"
 
 [lints]

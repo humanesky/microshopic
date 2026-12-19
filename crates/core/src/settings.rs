@@ -103,6 +103,12 @@ impl<F: Fields> Reader<F> {
         }
     }
 
+    /// The line that sets `key`, even if its value is broken.
+    pub fn line_of(&self, key: &str) -> Option<usize> {
+        let seen = self.seen.iter().find(|seen| seen.key == key);
+        seen.map(|seen| seen.line)
+    }
+
     pub fn read_line(&mut self, line: usize, text: &str) {
         let text = text.trim();
         if text.is_empty() || text.starts_with('#') {

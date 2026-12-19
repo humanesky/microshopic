@@ -344,3 +344,74 @@ fn builds_pages_with_links_in_the_menu() {
         "{image}"
     );
 }
+
+const THEME: &str = r##"{
+  "$extensions": { "microshopic": { "importFonts": [
+    { "name": "Fraunces", "url": "https://fonts.googleapis.com/css2?family=Fraunces:wght@600&display=swap" }
+  ] } },
+  "color": { "background": { "$value": "#fffaf0" } },
+  "font": { "heading": { "$value": ["Fraunces", "serif"] } }
+}"##;
+
+#[test]
+fn uses_the_theme_and_loads_only_its_fonts() {
+    let shop = TestShop::new("build-theme");
+    shop.build();
+    let plain = shop.read("site/index.html");
+    let style = |page: &str| {
+        shop.read(&format!(
+            "site{}",
+            between(page, "stylesheet\" href=\"", "\"")
+        ))
+    };
+    assert!(style(&plain).contains("--color-background: #ffffff;"));
+    assert!(!shop.read("site/_headers").contains("fonts."));
+
+    shop.write("shop.toml", format!("theme = \"warm\"\n{SHOP}"));
+    shop.write("themes/warm.tokens.json", THEME);
+    shop.build();
+    for page in ["index", "mug", "cart", "about", "404"] {
+        let page = shop.read(&format!("site/{page}.html"));
+        assert_in_order(
+            &page,
+            &[
+                "<link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>",
+                "href=\"https://fonts.googleapis.com/css2?family=Fraunces:wght@600&amp;display=swap\"",
+                "href=\"/_shop/",
+            ],
+        );
+    }
+    let headers = shop.read("site/_headers");
+    assert!(
+        headers.contains(
+            "style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; base-uri"
+        ),
+        "{headers}"
+    );
+}
+
+#[test]
+fn the_style_uses_only_settings_that_themes_have() {
+    let shop = TestShop::new("build-style");
+    shop.build();
+    let page = shop.read("site/index.html");
+    let style = shop.read(&format!(
+        "site{}",
+        between(&page, "stylesheet\" href=\"", "\"")
+    ));
+    let used = style.split("var(").skip(1);
+    let mut used: Vec<&str> = used.map(|rest| rest.split(')').next().unwrap()).collect();
+    used.sort_unstable();
+    used.dedup();
+    let (root, _) = style.split_once('}').unwrap();
+    let mut set: Vec<&str> = root
+        .lines()
+        .filter_map(|line| {
+            line.trim()
+                .starts_with("--")
+                .then(|| line.trim().split(':').next())?
+        })
+        .collect();
+    set.sort_unstable();
+    assert_eq!(used, set);
+}

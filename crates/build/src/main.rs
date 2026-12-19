@@ -3,6 +3,7 @@
 mod build;
 mod check;
 mod check_pages;
+mod check_theme;
 mod files;
 mod pages;
 mod picture;

@@ -109,7 +109,7 @@ CA = "6.00"
 OTHER = "15.00"
 ```
 
-The currency is a three-letter code that [Stripe supports](https://docs.stripe.com/currencies). `tax` is optional, see [Tax](#tax).
+The currency is a three-letter code that [Stripe supports](https://docs.stripe.com/currencies). `tax` and `theme` are optional, see [Tax](#tax) and [Themes](#themes).
 
 Below `[shipping]`, each line is a [two-letter country code](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2) and the price of shipping one order there, however many items it has. The United Kingdom is `GB`.
 
@@ -174,9 +174,17 @@ Stripe Tax isn't available to businesses in [every country](https://docs.stripe.
 
 ## Themes
 
-> Planned. For now, every shop has the same default style.
+> Themes need version 0.3.0 of the `microshopic` package, which isn't released yet.
 
-A theme is a single [Design Tokens (DTCG)](https://www.designtokens.org/) JSON file that sets colors, fonts, spacing and similar values. Remote fonts are listed in the same file and can load only from hosts allowed in `shop.toml`.
+`theme` in `shop.toml` changes the look of the shop. Built in are `"default"`, `"paper"` and `"night"`:
+
+```toml
+theme = "paper"
+```
+
+You can also make your own: one file in the `themes` folder of your shop that sets colors, fonts, spacing and round corners. It follows the [Design Tokens](https://www.designtokens.org/) format, so AI assistants and design tools can write it. The [theme guide](docs/themes.md) lists all the settings and has a complete example.
+
+The build fails if something in a theme is wrong, and warns about colors that are hard to read.
 
 ## Development
 
