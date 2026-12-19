@@ -21,4 +21,22 @@ jobs:
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
       - run: cargo check -p microshopic-worker --target wasm32-unknown-unknown --locked
-      - run: cargo run --locked -- build examples/shop
+      - run: cargo run --locked -- build template
+
+  # New shops start as a copy of the template, with the published package.
+  template:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: template
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: npm run deploy -- --dry-run

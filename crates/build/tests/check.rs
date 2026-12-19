@@ -351,10 +351,10 @@ fn explains_wrong_usage() {
 }
 
 #[test]
-fn the_example_shop_is_valid() {
-    let example = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/shop");
-    let shop = TestShop::new("example");
-    let (code, text) = result(&shop.command().arg(example).output().unwrap());
+fn the_template_is_valid() {
+    let template = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../template");
+    let shop = TestShop::new("template");
+    let (code, text) = result(&shop.command().arg(template).output().unwrap());
     assert_eq!(code, 0, "{text}");
 }
 

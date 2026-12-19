@@ -1,0 +1,14 @@
+{
+  "name": "my-shop",
+  "main": "node_modules/microshopic/worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": ".microshopic/site",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    // Without this, browsers that submit the cart would get the "Page not found" page.
+    "run_worker_first": ["/checkout", "/webhook"]
+  },
+  // Keeps errors, such as a wrong Stripe key, in the Worker's logs in Cloudflare.
+  "observability": { "enabled": true }
+}

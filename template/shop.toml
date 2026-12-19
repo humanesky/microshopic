@@ -1,5 +1,6 @@
-name = "Example shop"
+name = "My shop"
 currency = "USD"
+tax = "included"
 
 [shipping]
 US = "5.00"
