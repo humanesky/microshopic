@@ -200,7 +200,7 @@ cargo run -- build template
 
 ### Releasing
 
-The `npm` folder holds the npm package. The release workflow builds the Worker and the build tool for Linux, macOS and Windows, then tries the package on each system. It also runs on pull requests that change the package, without publishing.
+The `npm` folder holds the npm package. The release workflow builds the Worker and the build tool for Linux, macOS and Windows, then tries the package on each system. It also runs on pull requests that change the package, without publishing, and they can only be merged when it passes.
 
 1. In a pull request, change `version` in `npm/package.json` and add `notes/<version>.md`. Write the notes for shop owners: what's new, and first of all whether they have to change anything. Dependabot shows them in the pull request that updates a shop.
 2. After merging it, push a tag with the same version, such as `v0.1.0`.
