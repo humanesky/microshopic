@@ -14,6 +14,14 @@ pub struct Catalog {
     products: BTreeMap<String, Product>,
     /// Prices by country code, or "OTHER" for countries that aren't listed.
     shipping: BTreeMap<String, u64>,
+    tax: Tax,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum Tax {
+    Included,
+    Added,
 }
 
 #[derive(Debug, Deserialize)]
@@ -68,15 +76,27 @@ impl<'a> Order<'a> {
         })
     }
 
+    /// Whether the customer pays the same if Stripe doesn't calculate tax.
+    pub fn includes_tax(&self) -> bool {
+        self.catalog.tax == Tax::Included
+    }
+
     /// The body of a request to create a Checkout Session.
     ///
     /// `origin` is the start of this website's address, such as `https://example.com`.
-    pub fn to_stripe(&self, origin: &str) -> String {
+    pub fn to_stripe(&self, origin: &str, calculate_tax: bool) -> String {
         let currency = self.catalog.currency.to_lowercase();
+        let tax_behavior = match self.catalog.tax {
+            Tax::Included => "inclusive",
+            Tax::Added => "exclusive",
+        };
         let mut body = Serializer::new(String::new());
         body.append_pair("mode", "payment")
             .append_pair("success_url", &format!("{origin}/thank-you"))
             .append_pair("cancel_url", &format!("{origin}/cart"));
+        if calculate_tax {
+            body.append_pair("automatic_tax[enabled]", "true");
+        }
 
         for (index, (sku, (product, quantity))) in self.items.iter().enumerate() {
             let item = format!("line_items[{index}]");
@@ -85,6 +105,7 @@ impl<'a> Order<'a> {
             body.append_pair(&format!("{item}[quantity]"), &quantity.to_string())
                 .append_pair(&format!("{price}[currency]"), &currency)
                 .append_pair(&format!("{price}[unit_amount]"), &product.price.to_string())
+                .append_pair(&format!("{price}[tax_behavior]"), tax_behavior)
                 .append_pair(&format!("{details}[name]"), &product.name)
                 .append_pair(&format!("{details}[metadata][sku]"), sku);
             if let Some(image) = &product.image {
@@ -110,7 +131,8 @@ impl<'a> Order<'a> {
             &format!("{rate}[fixed_amount][amount]"),
             &self.shipping.to_string(),
         )
-        .append_pair(&format!("{rate}[fixed_amount][currency]"), &currency);
+        .append_pair(&format!("{rate}[fixed_amount][currency]"), &currency)
+        .append_pair(&format!("{rate}[tax_behavior]"), tax_behavior);
         body.finish()
     }
 }
@@ -127,7 +149,8 @@ mod tests {
                     "cup": { "name": "Cup & saucer", "price": 1250, "image": "/_shop/a.jpg" },
                     "mug": { "name": "Mug", "price": 2400, "image": null }
                 },
-                "shipping": { "US": 500, "NO": 0, "OTHER": 1500 }
+                "shipping": { "US": 500, "NO": 0, "OTHER": 1500 },
+                "tax": "included"
             }"#,
         )
         .unwrap()
@@ -139,7 +162,7 @@ mod tests {
         let form = "item-cup=2&item-mug=0&country=US&price=1&item-cup%5Bprice%5D=";
         let body = Order::from_form(form, &catalog)
             .unwrap()
-            .to_stripe("https://shop.test");
+            .to_stripe("https://shop.test", true);
         let pairs: Vec<(String, String)> = form_urlencoded::parse(body.as_bytes())
             .into_owned()
             .collect();
@@ -150,9 +173,11 @@ mod tests {
                 ("mode", "payment"),
                 ("success_url", "https://shop.test/thank-you"),
                 ("cancel_url", "https://shop.test/cart"),
+                ("automatic_tax[enabled]", "true"),
                 ("line_items[0][quantity]", "2"),
                 ("line_items[0][price_data][currency]", "usd"),
                 ("line_items[0][price_data][unit_amount]", "1250"),
+                ("line_items[0][price_data][tax_behavior]", "inclusive"),
                 (
                     "line_items[0][price_data][product_data][name]",
                     "Cup & saucer"
@@ -182,8 +207,36 @@ mod tests {
                     "shipping_options[0][shipping_rate_data][fixed_amount][currency]",
                     "usd"
                 ),
+                (
+                    "shipping_options[0][shipping_rate_data][tax_behavior]",
+                    "inclusive"
+                ),
             ]
         );
+    }
+
+    #[test]
+    fn tells_stripe_how_to_treat_tax() {
+        let mut catalog = catalog();
+        for (tax, behavior) in [(Tax::Included, "inclusive"), (Tax::Added, "exclusive")] {
+            catalog.tax = tax;
+            let order = Order::from_form("item-cup=1&item-mug=1&country=US", &catalog).unwrap();
+            assert_eq!(order.includes_tax(), tax == Tax::Included);
+            for calculate in [true, false] {
+                let body = order.to_stripe("https://shop.test", calculate);
+                let pairs: Vec<_> = form_urlencoded::parse(body.as_bytes()).collect();
+                let behaviors: Vec<&str> = pairs
+                    .iter()
+                    .filter(|(key, _)| key.ends_with("[tax_behavior]"))
+                    .map(|(_, value)| &**value)
+                    .collect();
+                assert_eq!(behaviors, [behavior; 3]);
+                let is_asked = pairs
+                    .iter()
+                    .any(|(key, value)| key == "automatic_tax[enabled]" && value == "true");
+                assert_eq!(is_asked, calculate);
+            }
+        }
     }
 
     #[test]

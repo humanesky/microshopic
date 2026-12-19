@@ -2,11 +2,13 @@
 
 mod order;
 
+use std::fmt;
+
 use futures_util::StreamExt;
 use serde::Deserialize;
 use worker::{
     Context, Env, Error, Fetch, Headers, Method, Request, RequestInit, Response, Result, Url,
-    console_error, event,
+    console_error, console_warn, event,
 };
 
 use crate::order::{Catalog, Order};
@@ -50,8 +52,39 @@ async fn check_out(mut request: Request, env: &Env, url: &Url) -> Result<Option<
     let Some(order) = Order::from_form(&form, &catalog) else {
         return Ok(None);
     };
-    let body = order.to_stripe(&url.origin().ascii_serialization());
-    create_session(env, body).await.map(Some)
+    let origin = url.origin().ascii_serialization();
+    let payment_page = match create_session(env, order.to_stripe(&origin, true)).await? {
+        // The customer pays the same without it, so shops that don't use Stripe Tax can still sell.
+        Err(refusal) if refusal.is_tax_inactive() && order.includes_tax() => {
+            console_warn!("Tax isn't calculated: {refusal}");
+            create_session(env, order.to_stripe(&origin, false)).await?
+        }
+        result => result,
+    };
+    payment_page
+        .map(Some)
+        .map_err(|refusal| Error::from(refusal.to_string()))
+}
+
+/// Stripe's answer when it doesn't accept a request.
+#[derive(Debug)]
+struct Refusal {
+    status: u16,
+    code: String,
+    message: String,
+}
+
+impl Refusal {
+    /// Stripe Tax isn't set up, or doesn't support the shop's country.
+    fn is_tax_inactive(&self) -> bool {
+        self.code == "stripe_tax_inactive"
+    }
+}
+
+impl fmt::Display for Refusal {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "Stripe answered {}: {}", self.status, self.message)
+    }
 }
 
 /// Reads the form, or returns `None` if it's missing, too large or not text. Stops reading at the
@@ -70,17 +103,19 @@ async fn read_form(request: &mut Request) -> Result<Option<String>> {
     Ok(String::from_utf8(form).ok())
 }
 
-async fn create_session(env: &Env, body: String) -> Result<Url> {
+/// Returns the address of Stripe's payment page.
+async fn create_session(env: &Env, body: String) -> Result<std::result::Result<Url, Refusal>> {
     #[derive(Deserialize)]
     struct Session {
         url: String,
     }
-    #[derive(Deserialize)]
+    #[derive(Default, Deserialize)]
     struct Failure {
         error: StripeError,
     }
-    #[derive(Deserialize)]
+    #[derive(Default, Deserialize)]
     struct StripeError {
+        code: Option<String>,
         message: Option<String>,
     }
 
@@ -108,11 +143,12 @@ async fn create_session(env: &Env, body: String) -> Result<Url> {
     let status = response.status_code();
     let text = response.text().await?;
     if status != 200 {
-        let message = serde_json::from_str::<Failure>(&text)
-            .ok()
-            .and_then(|failure| failure.error.message)
-            .unwrap_or_default();
-        return Err(Error::from(format!("Stripe answered {status}: {message}")));
+        let Failure { error } = serde_json::from_str(&text).unwrap_or_default();
+        return Ok(Err(Refusal {
+            status,
+            code: error.code.unwrap_or_default(),
+            message: error.message.unwrap_or_default(),
+        }));
     }
-    Ok(serde_json::from_str::<Session>(&text)?.url.parse()?)
+    Ok(Ok(serde_json::from_str::<Session>(&text)?.url.parse()?))
 }

@@ -1,4 +1,4 @@
-use microshopic_core::{Country, Currency, parse_shop};
+use microshopic_core::{Country, Currency, Tax, parse_shop};
 
 const SHIPPING: &str = "[shipping]\nUS = \"5\"\n";
 
@@ -77,6 +77,75 @@ fn explains_broken_currencies() {
         assert_eq!(invalid.problems[0].line, 2, "{line}");
         assert_eq!(invalid.problems[0].help, help, "{line}");
     }
+}
+
+#[test]
+fn reads_tax() {
+    for (line, tax) in [
+        ("", Tax::Included),
+        ("tax = \"included\"", Tax::Included),
+        ("tax = \"added\" # sales tax", Tax::Added),
+    ] {
+        let shop = parse_shop(&shop("USD", &format!("{line}\n{SHIPPING}"))).unwrap();
+        assert_eq!(shop.tax, tax, "{line}");
+    }
+}
+
+#[test]
+fn explains_broken_tax() {
+    let options = "Use \"included\" if your prices already have tax in them, or \"added\" if \
+                   Stripe should add it at checkout";
+    let wrong = "The tax must be \"included\" or \"added\"";
+    for (line, message, help) in [
+        (
+            "tax = added",
+            "The tax must be in quotes",
+            "Write it like this: tax = \"added\"",
+        ),
+        (
+            "tax = \"Included\"",
+            wrong,
+            "Write it like this: tax = \"included\"",
+        ),
+        (
+            "tax = \"exclusive\"",
+            wrong,
+            "Write it like this: tax = \"added\"",
+        ),
+        ("tax = \"20%\"", wrong, options),
+        ("tax = true", "The tax must be in quotes", options),
+        ("tax =", "The tax has no value", options),
+        (
+            "taxes = \"added\"",
+            "There is no setting called \"taxes\"",
+            "Remove this line. The settings are: name, currency, tax",
+        ),
+        (
+            "taxs = \"added\"",
+            "There is no setting called \"taxs\"",
+            "Did you mean \"tax\"?",
+        ),
+        (
+            "VAT = \"20\"",
+            "There is no setting called \"VAT\"",
+            "Use \"tax\" to say if your prices have tax in them, for example tax = \"included\"",
+        ),
+    ] {
+        let problems = parse_shop(&shop("USD", &format!("{line}\n{SHIPPING}")));
+        let problems = problems.unwrap_err().problems;
+        assert_eq!(problems.len(), 1, "{line}: {problems:?}");
+        assert_eq!(problems[0].line, 3, "{line}");
+        assert_eq!(problems[0].message, message, "{line}");
+        assert_eq!(problems[0].help, help, "{line}");
+    }
+
+    let below_shipping = shop("USD", &format!("{SHIPPING}tax = \"added\""));
+    let problems = parse_shop(&below_shipping).unwrap_err().problems;
+    assert_eq!(problems.len(), 1, "{problems:?}");
+    assert_eq!(
+        problems[0].help,
+        "Move it above the line that says [shipping]"
+    );
 }
 
 #[test]

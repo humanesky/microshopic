@@ -130,6 +130,7 @@ pub fn build(folder: &Path, shop: CheckedShop) -> io::Result<usize> {
         "currency": shop.shop.currency.code(),
         "products": for_sale,
         "shipping": shop.shop.shipping.prices,
+        "tax": shop.shop.tax.name(),
     });
     // The Worker reads it from the website. Everything in it is on the pages too.
     output.write("site/catalog.json", catalog.to_string())?;

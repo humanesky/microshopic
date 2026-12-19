@@ -11,7 +11,28 @@ use crate::{
 pub struct Shop {
     pub name: String,
     pub currency: Currency,
+    pub tax: Tax,
     pub shipping: Shipping,
+}
+
+/// How the prices in a shop relate to tax.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Tax {
+    /// Customers pay exactly the prices on the pages.
+    #[default]
+    Included,
+    /// Stripe adds tax to the prices at checkout.
+    Added,
+}
+
+impl Tax {
+    /// How it's written in `shop.toml`.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Included => "included",
+            Self::Added => "added",
+        }
+    }
 }
 
 /// A `shop.toml` with problems.
@@ -28,6 +49,7 @@ pub fn parse_shop(source: &str) -> Result<Shop, InvalidShop> {
     let mut reader = Reader::new(ShopFields {
         name: None,
         currency: None,
+        tax: Tax::default(),
     });
     // The line that says [shipping], and the lines below it.
     let mut header = None;
@@ -60,7 +82,11 @@ pub fn parse_shop(source: &str) -> Result<Shop, InvalidShop> {
     reader.require("currency", 1);
 
     let mut problems = reader.problems;
-    let ShopFields { name, currency } = reader.fields;
+    let ShopFields {
+        name,
+        currency,
+        tax,
+    } = reader.fields;
     let shipping = if let Some(header) = header {
         // USD accepts whole prices and prices with decimals, so an unknown currency doesn't cause
         // misleading problems.
@@ -82,6 +108,7 @@ pub fn parse_shop(source: &str) -> Result<Shop, InvalidShop> {
         (Some(name), Some(currency), Some(shipping)) if problems.is_empty() => Ok(Shop {
             name,
             currency,
+            tax,
             shipping,
         }),
         _ => {
@@ -140,35 +167,51 @@ fn is_shop_setting(line: &str) -> bool {
 struct ShopFields {
     name: Option<String>,
     currency: Option<Currency>,
+    tax: Tax,
 }
 
 impl Fields for ShopFields {
-    const KEYS: &'static [&'static str] = &["name", "currency"];
+    const KEYS: &'static [&'static str] = &["name", "currency", "tax"];
     const NOT_A_SETTING: &'static str = "Remove it, or start it with # to keep it as a note";
 
     fn set(&mut self, key: &str, value: &Value) -> Result<(), String> {
         let text = as_text(key, value)?;
-        if key == "name" {
-            self.name = Some(text.to_owned());
-        } else {
-            let currency = Currency::from_code(text)
-                .ok_or_else(|| format!("\"{text}\" is not a currency that Stripe supports"))?;
-            self.currency = Some(currency);
+        match key {
+            "name" => self.name = Some(text.to_owned()),
+            "tax" => {
+                self.tax = [Tax::Included, Tax::Added]
+                    .into_iter()
+                    .find(|tax| tax.name() == text)
+                    .ok_or("The tax must be \"included\" or \"added\"")?;
+            }
+            _ => {
+                let currency = Currency::from_code(text)
+                    .ok_or_else(|| format!("\"{text}\" is not a currency that Stripe supports"))?;
+                self.currency = Some(currency);
+            }
         }
         Ok(())
     }
 
     fn forget(&mut self, key: &str) {
-        if key == "name" {
-            self.name = None;
-        } else {
-            self.currency = None;
+        match key {
+            "name" => self.name = None,
+            "tax" => self.tax = Tax::default(),
+            _ => self.currency = None,
         }
     }
 
     fn suggest(&self, key: &str, text: &str) -> Option<String> {
         if key == "name" {
             return Some(quote(text));
+        }
+        if key == "tax" {
+            let tax = match text.to_lowercase().as_str() {
+                "included" | "include" | "includes" | "inclusive" => Tax::Included,
+                "added" | "add" | "exclusive" | "excluded" => Tax::Added,
+                _ => return None,
+            };
+            return Some(quote(tax.name()));
         }
         // "$" and "¥" are missing, because several currencies use them.
         let code = match text.to_lowercase().as_str() {
@@ -180,23 +223,32 @@ impl Fields for ShopFields {
     }
 
     fn example(&self, key: &str) -> String {
-        if key == "name" {
-            "name = \"My shop\""
-        } else {
-            "currency = \"USD\""
+        match key {
+            "name" => "name = \"My shop\"",
+            "tax" => "tax = \"included\"",
+            _ => "currency = \"USD\"",
         }
         .to_owned()
     }
 
     fn options(&self, key: &str) -> Option<String> {
-        (key == "currency").then(|| {
-            "Use a three-letter code in quotes, such as \"USD\", \"EUR\" or \"JPY\"".to_owned()
-        })
+        let options = match key {
+            "currency" => "Use a three-letter code in quotes, such as \"USD\", \"EUR\" or \"JPY\"",
+            "tax" => {
+                "Use \"included\" if your prices already have tax in them, or \"added\" if Stripe \
+                 should add it at checkout"
+            }
+            _ => return None,
+        };
+        Some(options.to_owned())
     }
 
     fn hint(key: &str) -> Option<&'static str> {
         Some(match key {
             "title" => "Use \"name\" for the shop's name",
+            "vat" | "gst" | "sales_tax" => {
+                "Use \"tax\" to say if your prices have tax in them, for example tax = \"included\""
+            }
             "theme" | "allowed_font_hosts" => "Remove this line: themes are not supported yet",
             "shipping" | "ship_to" => {
                 "Write [shipping] on its own line. Below it, add a line for each country, for \

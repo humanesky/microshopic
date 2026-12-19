@@ -1,6 +1,6 @@
 use maud::{DOCTYPE, Html, html};
 use microshopic_core::{
-    Country, MAX_QUANTITY, OTHER, Shop, Status, render_description, render_page,
+    Country, MAX_QUANTITY, OTHER, Shop, Status, Tax, render_description, render_page,
 };
 
 use crate::{
@@ -120,8 +120,14 @@ pub fn cart(context: &Context, products: &[ListedProduct]) -> String {
                 label for="country" { "Ship to" }
                 (country_list(context))
             }
-            p.total hidden { "Total with shipping: " output name="total" {} }
+            p.total hidden {
+                "Total with shipping: " output name="total" {}
+                @if context.shop.tax == Tax::Added { " plus tax" }
+            }
             button.button { "Check out" }
+            @if context.shop.tax == Tax::Added {
+                p.note { "Tax depends on your address. You'll see it before you pay." }
+            }
             p.note { "You'll enter your address and pay on Stripe's secure page." }
         }
     };
