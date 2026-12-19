@@ -4,7 +4,7 @@ name: Release
 # where a maintainer has to approve it, and publishes its release notes on GitHub.
 on:
   pull_request:
-    paths: [npm/**, .github/workflows/release.yml]
+    paths: [npm/**, notes/**, .github/workflows/release.yml]
   push:
     tags: ["v*"]
   workflow_dispatch:
