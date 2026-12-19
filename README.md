@@ -43,7 +43,7 @@ You can also copy the `template` folder yourself and deploy it with Wrangler fro
 
 **To update**, change the version of the package. Each shop uses one exact version, so it changes only when you choose to update:
 
-- **On GitHub**, Dependabot looks every week for a new version that is at least 3 days old, and opens a pull request that says what's new. If Cloudflare is connected to the repo, it adds a check and a preview of your shop with the new version. You can't pay in the preview, because it doesn't have your Stripe key. Merging the pull request updates your shop.
+- **On GitHub**, Dependabot looks every week for a new version that is at least 3 days old, and opens a pull request that says what's new. If Cloudflare is connected to the repo, it adds a check and a preview of your shop with the new version. Checkout doesn't work in the preview, because it doesn't get your live shop's Stripe key. Merging the pull request updates your shop.
 - **Anywhere else**, run `npm install --save-exact microshopic@latest` and commit the result, or use a tool such as Renovate.
 
 To undo an update, revert the commit. A release that needs changes to your product files or settings will be a new major version, and `microshopic check` will explain what to change.

@@ -9,7 +9,7 @@
     // Without this, browsers that submit the cart would get the "Page not found" page.
     "run_worker_first": ["/checkout", "/webhook"]
   },
-  // Lets Cloudflare show pull requests as a preview. Previews don't have your Stripe key.
+  // Lets Cloudflare show pull requests as a preview. They don't get the live shop's Stripe key.
   "previews": {},
   // Keeps errors, such as a wrong Stripe key, in the Worker's logs in Cloudflare.
   "observability": { "enabled": true }
