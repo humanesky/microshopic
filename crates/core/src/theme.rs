@@ -96,13 +96,26 @@ pub fn parse_theme(source: &str) -> Result<Theme, Vec<Problem>> {
     tokens.append(&mut reader.tokens);
     let mut problems = reader.problems;
     for (path, token) in &tokens {
-        if let Some(line) = token.line
-            && resolve(&tokens, path).is_none()
-        {
+        let Some(line) = token.line else {
+            continue;
+        };
+        let Some(content) = resolve(&tokens, path) else {
             problems.push(Problem::new(
                 line,
                 format!("{path} refers back to itself"),
                 "Give one of the settings it refers to a value of its own",
+            ));
+            continue;
+        };
+        // The other setting can have a higher limit.
+        if let (Some((_, Kind::Length { max })), Content::Length(number, unit)) =
+            (find(path), content)
+            && let Err(wrong) = check_length(*number, unit, max)
+        {
+            problems.push(Problem::new(
+                line,
+                format!("{path} {}", wrong.message),
+                "Give it a value of its own, or refer to a smaller one",
             ));
         }
     }
@@ -697,42 +710,44 @@ fn read_line_height(value: &Value) -> Result<f64, Wrong> {
     })
 }
 
-fn read_length(value: &Value, max: f64) -> Result<Content, Wrong> {
-    const MESSAGE: &str = "needs a \"value\" and a \"unit\", which is \"px\" or \"rem\"";
-    let check = |number: f64, unit: &str| {
-        let (unit, pixels) = match unit {
-            "px" => ("px", number),
-            "rem" => ("rem", number * 16.0),
-            _ => return Err(Wrong::new(MESSAGE)),
-        };
-        if (0.0..=max).contains(&pixels) {
-            Ok((number, unit))
-        } else {
-            let max = if unit == "rem" { max / 16.0 } else { max };
-            Err(Wrong::new(format!("must be from 0 to {max} {unit}")))
-        }
+const LENGTH: &str = "needs a \"value\" and a \"unit\", which is \"px\" or \"rem\"";
+
+/// `max` is in pixels.
+fn check_length(number: f64, unit: &str, max: f64) -> Result<(f64, &'static str), Wrong> {
+    let (unit, max) = match unit {
+        "px" => ("px", max),
+        "rem" => ("rem", max / 16.0),
+        _ => return Err(Wrong::new(LENGTH)),
     };
+    if (0.0..=max).contains(&number) {
+        Ok((number, unit))
+    } else {
+        Err(Wrong::new(format!("must be from 0 to {max} {unit}")))
+    }
+}
+
+fn read_length(value: &Value, max: f64) -> Result<Content, Wrong> {
     if let Some(number) = value.get("value").and_then(Value::as_f64) {
         let unit = value
             .get("unit")
             .and_then(Value::as_str)
             .unwrap_or_default();
-        return check(number, unit).map(|(number, unit)| Content::Length(number, unit));
+        return check_length(number, unit, max).map(|(number, unit)| Content::Length(number, unit));
     }
     // "8px" was right in older versions of the format.
     let text = match value {
         Value::Number(number) => format!("{number}px"),
         Value::String(text) => text.trim().to_lowercase(),
-        _ => return Err(Wrong::new(MESSAGE)),
+        _ => return Err(Wrong::new(LENGTH)),
     };
     let digits = text.trim_end_matches(|c: char| c.is_ascii_alphabetic());
     let unit = text.strip_prefix(digits).unwrap_or_default();
     let Ok(number) = digits.trim().parse() else {
-        return Err(Wrong::new(MESSAGE));
+        return Err(Wrong::new(LENGTH));
     };
-    let (number, unit) = check(number, unit)?;
+    let (number, unit) = check_length(number, unit, max)?;
     Err(Wrong::meant(
-        MESSAGE,
+        LENGTH,
         format!("{{ \"value\": {number}, \"unit\": \"{unit}\" }}"),
     ))
 }

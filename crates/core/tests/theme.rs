@@ -627,3 +627,23 @@ fn the_example_in_the_guide_works_and_shows_every_setting() {
         assert!(example.contains(&format!("\"{key}\": {{")), "{name}");
     }
 }
+
+#[test]
+fn references_can_not_get_around_a_limit() {
+    let source = |size: &str| {
+        format!(
+            "{{ \"space\": {{ \"base\": {{\n\"$value\": \"{{radius.control}}\" }} }},\n\
+             \"radius\": {{ \"control\": {{ \"$value\": {size} }} }} }}"
+        )
+    };
+    assert_problems(
+        &source("{ \"value\": 999, \"unit\": \"px\" }"),
+        &[(
+            2,
+            "space.base must be from 0 to 48 px",
+            "Give it a value of its own, or refer to a smaller one",
+        )],
+    );
+    let theme = theme(&source("{ \"value\": 2, \"unit\": \"rem\" }"));
+    assert!(theme.css.contains("--space-base: 2rem;"));
+}

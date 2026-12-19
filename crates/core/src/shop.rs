@@ -301,7 +301,7 @@ impl Fields for ShopFields {
 }
 
 /// The name of a theme that `text` stands for, which can also be the path of its file.
-fn theme_name(text: &str) -> Option<String> {
+pub fn theme_name(text: &str) -> Option<String> {
     let text = text.to_lowercase();
     let text = text.rsplit('/').next().unwrap_or(&text);
     let text = text.strip_suffix(".json").unwrap_or(text);

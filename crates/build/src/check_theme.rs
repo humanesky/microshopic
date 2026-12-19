@@ -1,6 +1,6 @@
 use std::{io, path::Path};
 
-use microshopic_core::{BUILT_IN_THEMES, Theme, ThemeSetting, parse_theme};
+use microshopic_core::{BUILT_IN_THEMES, Theme, ThemeSetting, parse_theme, theme_name};
 
 use crate::{
     check::add_problems,
@@ -20,12 +20,14 @@ pub fn check_theme(
 ) -> io::Result<Option<Theme>> {
     let own = own_files(folder)?;
     let Some(ThemeSetting { name, line }) = setting else {
-        if let Some(name) = own.iter().find_map(|file| file.strip_suffix(ENDING)) {
+        // Wait until shop.toml is fine: a `theme` line with a mistake in it looks like none here.
+        let unused = own.iter().find(|file| file.ends_with(ENDING));
+        if let Some(file) = unused.filter(|_| report.findings.is_empty()) {
             report.warnings.push(Finding {
-                path: format!("{FOLDER}/{name}{ENDING}"),
+                path: format!("{FOLDER}/{file}"),
                 line: None,
                 message: "The shop doesn't use this theme".into(),
-                help: format!("Add this line to shop.toml, above [shipping]: theme = \"{name}\""),
+                help: help_use(file),
             });
         }
         // The default theme.
@@ -80,6 +82,16 @@ fn own_files(folder: &Path) -> io::Result<Vec<String>> {
     Ok(files.map(|entry| entry.name).collect())
 }
 
+fn help_use(file: &str) -> String {
+    let name = theme_name(file).unwrap_or_else(|| "my-theme".into());
+    let add = format!("dd this line to shop.toml, above [shipping]: theme = \"{name}\"");
+    if file == format!("{name}{ENDING}") {
+        format!("A{add}")
+    } else {
+        format!("Rename it to {name}{ENDING}, and a{add}")
+    }
+}
+
 fn help_find(name: &str, own: &[String]) -> String {
     let is_meant = |file: &&String| {
         let stem = file.split('.').next().unwrap_or(file);
@@ -89,6 +101,7 @@ fn help_find(name: &str, own: &[String]) -> String {
         return format!("Rename {FOLDER}/{file} to {FOLDER}/{name}{ENDING}");
     }
     let own = own.iter().filter_map(|file| file.strip_suffix(ENDING));
+    let own = own.filter(|name| theme_name(name).as_deref() == Some(*name));
     let built_in = BUILT_IN_THEMES.iter().map(|(name, _)| *name);
     let mut names: Vec<&str> = own.chain(built_in).collect();
     names.sort_unstable();

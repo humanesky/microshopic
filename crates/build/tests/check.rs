@@ -522,12 +522,35 @@ Checked 1 product. The shop can be built, with 1 warning.
 
 #[test]
 fn warns_about_a_theme_that_is_not_used() {
-    let shop = TestShop::new("theme-unused");
-    shop.write("themes/mine.tokens.json", "{}");
-    let (code, text) = result(&shop.command().output().unwrap());
-    assert_eq!(code, 0);
-    assert!(
-        text.contains("Add this line to shop.toml, above [shipping]: theme = \"mine\""),
-        "{text}"
-    );
+    for (file, help) in [
+        (
+            "mine",
+            "Add this line to shop.toml, above [shipping]: theme = \"mine\"",
+        ),
+        (
+            "My Theme",
+            "Rename it to my-theme.tokens.json, and add this line to shop.toml, above \
+             [shipping]: theme = \"my-theme\"",
+        ),
+    ] {
+        let shop = TestShop::new("theme-unused");
+        shop.write(&format!("themes/{file}.tokens.json"), "{}");
+        let (code, text) = result(&shop.command().output().unwrap());
+        assert_eq!(code, 0);
+        let expected = format!(
+            "themes/{file}.tokens.json (warning)\n  The shop doesn't use this theme\n  {help}\n"
+        );
+        assert!(text.starts_with(&expected), "{text}");
+    }
+}
+
+#[test]
+fn a_broken_theme_line_is_not_asked_for_twice() {
+    let shop = with_theme("theme-broken", "Paper");
+    shop.write("themes/paper.tokens.json", "{}");
+    shop.assert_problems(&[[
+        "shop.toml, line 1",
+        "The theme must be a name with only a-z, 0-9 and hyphens",
+        "Write it like this: theme = \"paper\"",
+    ]]);
 }
