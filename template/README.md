@@ -41,7 +41,7 @@ The [product file guide](https://github.com/humanesky/microshopic#product-files)
 
 Your shop stays on the version in `package.json` until you change it.
 
-- **On GitHub**, Dependabot opens a pull request a few days after a new version comes out. It says what's new, and Cloudflare adds a link to a preview of your shop. Checkout doesn't work in the preview, because it doesn't get your live shop's Stripe key. If the check passes and the preview looks right, merge it.
+- **On GitHub**, Dependabot opens a pull request a few days after a new version comes out. It says what's new. If Cloudflare is connected to this repo, it adds a check and a link to a preview of your shop. Checkout doesn't work in the preview, because it doesn't get your live shop's Stripe key. If the check passes and the preview looks right, merge the pull request.
 - **Anywhere else**, run `npm install --save-exact microshopic@latest` and commit the result.
 
 To undo an update, revert that commit.
