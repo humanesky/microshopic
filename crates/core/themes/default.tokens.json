@@ -1,0 +1,28 @@
+{
+  "color": {
+    "$type": "color",
+    "background": { "$value": "#ffffff" },
+    "surface": { "$value": "#f1f1ef" },
+    "text": { "$value": "#1b1b1a" },
+    "muted": { "$value": "#5d5d59" },
+    "link": { "$value": "{color.text}" },
+    "border": { "$value": "#d9d9d5" },
+    "control": { "$value": "#82827d" },
+    "button": { "$value": "#1b1b1a" },
+    "button-text": { "$value": "#ffffff" }
+  },
+  "font": {
+    "body": { "$type": "fontFamily", "$value": ["system-ui", "sans-serif"] },
+    "heading": { "$type": "fontFamily", "$value": "{font.body}" },
+    "heading-weight": { "$type": "fontWeight", "$value": 600 },
+    "line-height": { "$type": "number", "$value": 1.6 }
+  },
+  "space": {
+    "base": { "$type": "dimension", "$value": { "value": 1, "unit": "rem" } }
+  },
+  "radius": {
+    "$type": "dimension",
+    "picture": { "$value": { "value": 0.25, "unit": "rem" } },
+    "control": { "$value": { "value": 0.25, "unit": "rem" } }
+  }
+}

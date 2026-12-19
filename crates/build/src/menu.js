@@ -28,6 +28,8 @@
     width = nav.clientWidth;
     fit();
   }).observe(nav);
+  // Links get wider or narrower when a theme's web font replaces the first one.
+  document.fonts.addEventListener("loadingdone", fit);
 
   document.addEventListener("click", (event) => {
     if (!details.contains(event.target)) details.open = false;

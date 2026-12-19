@@ -13,6 +13,16 @@ pub struct Shop {
     pub currency: Currency,
     pub tax: Tax,
     pub shipping: Shipping,
+    pub theme: Option<ThemeSetting>,
+}
+
+/// The theme that a shop asks for.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ThemeSetting {
+    /// The start of its file name.
+    pub name: String,
+    /// The line in `shop.toml`.
+    pub line: usize,
 }
 
 /// How the prices in a shop relate to tax.
@@ -40,6 +50,8 @@ impl Tax {
 pub struct InvalidShop {
     /// The currency, if that part is fine, so prices can still be checked.
     pub currency: Option<Currency>,
+    /// The theme, if that part is fine, so it can still be checked.
+    pub theme: Option<ThemeSetting>,
     pub problems: Vec<Problem>,
 }
 
@@ -50,6 +62,7 @@ pub fn parse_shop(source: &str) -> Result<Shop, InvalidShop> {
         name: None,
         currency: None,
         tax: Tax::default(),
+        theme: None,
     });
     // The line that says [shipping], and the lines below it.
     let mut header = None;
@@ -81,12 +94,17 @@ pub fn parse_shop(source: &str) -> Result<Shop, InvalidShop> {
     reader.require("name", 1);
     reader.require("currency", 1);
 
+    let theme_line = reader.line_of("theme");
     let mut problems = reader.problems;
     let ShopFields {
         name,
         currency,
         tax,
+        theme,
     } = reader.fields;
+    let theme = theme
+        .zip(theme_line)
+        .map(|(name, line)| ThemeSetting { name, line });
     let shipping = if let Some(header) = header {
         // USD accepts whole prices and prices with decimals, so an unknown currency doesn't cause
         // misleading problems.
@@ -110,10 +128,15 @@ pub fn parse_shop(source: &str) -> Result<Shop, InvalidShop> {
             currency,
             tax,
             shipping,
+            theme,
         }),
         _ => {
             problems.sort_by_key(|problem| problem.line);
-            Err(InvalidShop { currency, problems })
+            Err(InvalidShop {
+                currency,
+                theme,
+                problems,
+            })
         }
     }
 }
@@ -168,10 +191,11 @@ struct ShopFields {
     name: Option<String>,
     currency: Option<Currency>,
     tax: Tax,
+    theme: Option<String>,
 }
 
 impl Fields for ShopFields {
-    const KEYS: &'static [&'static str] = &["name", "currency", "tax"];
+    const KEYS: &'static [&'static str] = &["name", "currency", "tax", "theme"];
     const NOT_A_SETTING: &'static str = "Remove it, or start it with # to keep it as a note";
 
     fn set(&mut self, key: &str, value: &Value) -> Result<(), String> {
@@ -183,6 +207,12 @@ impl Fields for ShopFields {
                     .into_iter()
                     .find(|tax| tax.name() == text)
                     .ok_or("The tax must be \"included\" or \"added\"")?;
+            }
+            "theme" => {
+                if theme_name(text).as_deref() != Some(text) {
+                    return Err("The theme must be a name with only a-z, 0-9 and hyphens".into());
+                }
+                self.theme = Some(text.to_owned());
             }
             _ => {
                 let currency = Currency::from_code(text)
@@ -197,6 +227,7 @@ impl Fields for ShopFields {
         match key {
             "name" => self.name = None,
             "tax" => self.tax = Tax::default(),
+            "theme" => self.theme = None,
             _ => self.currency = None,
         }
     }
@@ -213,6 +244,9 @@ impl Fields for ShopFields {
             };
             return Some(quote(tax.name()));
         }
+        if key == "theme" {
+            return theme_name(text).map(|name| quote(&name));
+        }
         // "$" and "¥" are missing, because several currencies use them.
         let code = match text.to_lowercase().as_str() {
             "€" | "euro" | "euros" => "EUR",
@@ -226,6 +260,7 @@ impl Fields for ShopFields {
         match key {
             "name" => "name = \"My shop\"",
             "tax" => "tax = \"included\"",
+            "theme" => "theme = \"paper\"",
             _ => "currency = \"USD\"",
         }
         .to_owned()
@@ -249,7 +284,9 @@ impl Fields for ShopFields {
             "vat" | "gst" | "sales_tax" => {
                 "Use \"tax\" to say if your prices have tax in them, for example tax = \"included\""
             }
-            "theme" | "allowed_font_hosts" => "Remove this line: themes are not supported yet",
+            "style" | "colors" | "font" | "fonts" => {
+                "Use \"theme\" to choose a theme, for example theme = \"paper\""
+            }
             "shipping" | "ship_to" => {
                 "Write [shipping] on its own line. Below it, add a line for each country, for \
                  example US = \"5.00\""
@@ -261,4 +298,15 @@ impl Fields for ShopFields {
             _ => return None,
         })
     }
+}
+
+/// The name of a theme that `text` stands for, which can also be the path of its file.
+fn theme_name(text: &str) -> Option<String> {
+    let text = text.to_lowercase();
+    let text = text.rsplit('/').next().unwrap_or(&text);
+    let text = text.strip_suffix(".json").unwrap_or(text);
+    let text = text.strip_suffix(".tokens").unwrap_or(text);
+    let name = text.trim().replace([' ', '_'], "-");
+    let is_fine = |c: char| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-';
+    (!name.is_empty() && name.chars().all(is_fine)).then_some(name)
 }

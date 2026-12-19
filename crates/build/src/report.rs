@@ -3,6 +3,8 @@ use std::{
     path::{Component, Path, PathBuf},
 };
 
+use microshopic_core::Problem;
+
 /// One thing to fix.
 pub struct Finding {
     /// Relative to the shop's folder.
@@ -13,10 +15,23 @@ pub struct Finding {
     pub help: String,
 }
 
+impl Finding {
+    pub fn at_line(path: &str, problem: Problem) -> Self {
+        Self {
+            path: path.to_owned(),
+            line: Some(problem.line),
+            message: problem.message,
+            help: problem.help,
+        }
+    }
+}
+
 #[derive(Default)]
 pub struct Report {
     pub products: usize,
     pub findings: Vec<Finding>,
+    /// Worth looking at, but the shop can still be built.
+    pub warnings: Vec<Finding>,
 }
 
 impl Report {
@@ -36,15 +51,23 @@ impl Report {
 
     pub fn to_text(&self, folder: &Path) -> String {
         let mut text = String::new();
-        for finding in &self.findings {
+        let warnings = self.warnings.iter().map(|warning| (" (warning)", warning));
+        let problems = self.findings.iter().map(|problem| ("", problem));
+        for (kind, finding) in warnings.chain(problems) {
             let path = one_line(&display_path(folder, &finding.path));
             let line = finding.line.map(|line| format!(", line {line}"));
-            let _ = writeln!(text, "{path}{}", line.unwrap_or_default());
+            let _ = writeln!(text, "{path}{}{kind}", line.unwrap_or_default());
             let _ = writeln!(text, "  {}", one_line(&finding.message));
             let _ = writeln!(text, "  {}\n", one_line(&finding.help));
         }
         let products = count(self.products, "product");
-        let _ = if self.findings.is_empty() {
+        let _ = if self.findings.is_empty() && !self.warnings.is_empty() {
+            let warnings = count(self.warnings.len(), "warning");
+            writeln!(
+                text,
+                "Checked {products}. The shop can be built, with {warnings}."
+            )
+        } else if self.findings.is_empty() {
             writeln!(text, "Checked {products}. Everything is fine.")
         } else {
             let problems = count(self.findings.len(), "problem");
@@ -64,11 +87,13 @@ impl Report {
         let folder = in_repository.as_deref().unwrap_or(folder);
 
         let mut text = String::new();
-        for finding in &self.findings {
+        let warnings = self.warnings.iter().map(|warning| ("warning", warning));
+        let problems = self.findings.iter().map(|problem| ("error", problem));
+        for (kind, finding) in warnings.chain(problems) {
             let path = escape_property(&display_path(folder, &finding.path));
             let line = finding.line.unwrap_or(1);
             let message = escape_message(&format!("{}\n{}", finding.message, finding.help));
-            let _ = writeln!(text, "::error file={path},line={line}::{message}");
+            let _ = writeln!(text, "::{kind} file={path},line={line}::{message}");
         }
         text
     }

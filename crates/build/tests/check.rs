@@ -453,3 +453,81 @@ fn checks_the_content_of_pages() {
         assert!(text.contains(expected), "{expected}\n{text}");
     }
 }
+
+fn with_theme(test: &str, name: &str) -> TestShop {
+    let shop = TestShop::new(test);
+    shop.write("shop.toml", format!("theme = \"{name}\"\n{SHOP}"));
+    shop
+}
+
+#[test]
+fn finds_themes() {
+    with_theme("theme-built-in", "paper").assert_fine();
+
+    let shop = with_theme("theme-missing", "ink");
+    shop.assert_problems(&[[
+        "shop.toml, line 1",
+        "There is no theme called \"ink\"",
+        "Add themes/ink.tokens.json, or use one of these: default, night, paper",
+    ]]);
+    shop.write("themes/Ink.json", "{}");
+    shop.assert_problems(&[[
+        "shop.toml, line 1",
+        "There is no theme called \"ink\"",
+        "Rename themes/Ink.json to themes/ink.tokens.json",
+    ]]);
+
+    // The shop's own theme wins over a built-in one.
+    let shop = with_theme("theme-own", "paper");
+    shop.write("themes/paper.tokens.json", "{\n\"color\": 5\n}");
+    shop.assert_problems(&[[
+        "themes/paper.tokens.json, line 2",
+        "color must be a group in curly brackets",
+        "Put { before it and } after it",
+    ]]);
+    shop.write("themes/paper.tokens.json", b"\xFF");
+    shop.assert_problems(&[[
+        "themes/paper.tokens.json",
+        "This file isn't saved as UTF-8 text",
+        "Save it again with the UTF-8 encoding",
+    ]]);
+}
+
+#[test]
+fn warnings_do_not_stop_the_build() {
+    let shop = with_theme("theme-warning", "pale");
+    shop.write(
+        "themes/pale.tokens.json",
+        "{ \"color\": {\n\"text\": { \"$value\": \"#aaaaaa\" },\n\"link\": { \"$value\": \"#000000\" } } }",
+    );
+    let (code, text) = result(
+        &shop
+            .command()
+            .env("GITHUB_ACTIONS", "true")
+            .output()
+            .unwrap(),
+    );
+    assert_eq!(code, 0);
+    assert_eq!(
+        text,
+        "themes/pale.tokens.json, line 2 (warning)
+  color.text is hard to see on color.background: the contrast is 2.3
+  Make one of them darker or lighter, until the contrast is at least 4.5
+
+Checked 1 product. The shop can be built, with 1 warning.
+::warning file=themes/pale.tokens.json,line=2::color.text is hard to see on color.background: the contrast is 2.3%0AMake one of them darker or lighter, until the contrast is at least 4.5
+"
+    );
+}
+
+#[test]
+fn warns_about_a_theme_that_is_not_used() {
+    let shop = TestShop::new("theme-unused");
+    shop.write("themes/mine.tokens.json", "{}");
+    let (code, text) = result(&shop.command().output().unwrap());
+    assert_eq!(code, 0);
+    assert!(
+        text.contains("Add this line to shop.toml, above [shipping]: theme = \"mine\""),
+        "{text}"
+    );
+}

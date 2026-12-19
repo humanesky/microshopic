@@ -1,6 +1,6 @@
 use maud::{DOCTYPE, Html, html};
 use microshopic_core::{
-    Country, MAX_QUANTITY, OTHER, Shop, Status, Tax, render_description, render_page,
+    Country, FontImport, MAX_QUANTITY, OTHER, Shop, Status, Tax, render_description, render_page,
 };
 
 use crate::{
@@ -18,6 +18,8 @@ pub struct Context<'a> {
     pub shop: &'a Shop,
     /// Address of the stylesheet.
     pub style: &'a str,
+    /// Web fonts that the theme loads.
+    pub fonts: &'a [FontImport],
     /// Address of the script for the cart.
     pub cart_script: &'a str,
     /// Address of the script for the menu.
@@ -264,6 +266,11 @@ fn layout(context: &Context, title: &str, header: &Html, content: &Html, script:
                 meta charset="utf-8";
                 meta name="viewport" content="width=device-width, initial-scale=1";
                 title { (title) }
+                @for font in context.fonts {
+                    // The fonts themselves are loaded without cookies, which needs "crossorigin".
+                    link rel="preconnect" href={ "https://" (font.file_host) } crossorigin;
+                    link rel="stylesheet" href=(font.url);
+                }
                 link rel="stylesheet" href=(context.style);
                 (script)
             }

@@ -17,7 +17,7 @@ fn reads_a_shop() {
 #[test]
 fn reports_every_problem_and_keeps_a_valid_currency() {
     let invalid = parse_shop(&format!(
-        "name = Mug shop\ncurrency = \"EUR\"\ntheme = \"x\"\n{SHIPPING}"
+        "name = Mug shop\ncurrency = \"EUR\"\nlogo = \"x\"\n{SHIPPING}"
     ))
     .unwrap_err();
     assert_eq!(invalid.currency, Currency::from_code("EUR"));
@@ -36,8 +36,8 @@ fn reports_every_problem_and_keeps_a_valid_currency() {
             ),
             (
                 3,
-                "There is no setting called \"theme\"",
-                "Remove this line: themes are not supported yet"
+                "There is no setting called \"logo\"",
+                "Remove this line. The settings are: name, currency, tax, theme"
             ),
         ]
     );
@@ -118,7 +118,7 @@ fn explains_broken_tax() {
         (
             "taxes = \"added\"",
             "There is no setting called \"taxes\"",
-            "Remove this line. The settings are: name, currency, tax",
+            "Remove this line. The settings are: name, currency, tax, theme",
         ),
         (
             "taxs = \"added\"",
@@ -312,4 +312,40 @@ fn explains_misplaced_lines() {
         problems[1].help,
         "Move it below a line that says [shipping]"
     );
+}
+
+#[test]
+fn reads_the_theme_even_if_something_else_is_broken() {
+    let theme = |source: &str| parse_shop(&format!("{source}{SHIPPING}"));
+    let shop = theme("name = \"Shop\"\ncurrency = \"USD\"\n").unwrap();
+    assert_eq!(shop.theme, None);
+    let shop = theme("name = \"Shop\"\ntheme = \"paper-2\"\ncurrency = \"USD\"\n").unwrap();
+    let setting = shop.theme.unwrap();
+    assert_eq!((setting.name.as_str(), setting.line), ("paper-2", 2));
+    let invalid = theme("name = Shop\ntheme = \"paper\"\n").unwrap_err();
+    assert_eq!(invalid.theme.unwrap().name, "paper");
+}
+
+#[test]
+fn explains_broken_themes() {
+    for (value, help) in [
+        ("paper", "Write it like this: theme = \"paper\""),
+        ("\"Paper\"", "Write it like this: theme = \"paper\""),
+        ("\"My theme\"", "Write it like this: theme = \"my-theme\""),
+        (
+            "\"themes/paper.tokens.json\"",
+            "Write it like this: theme = \"paper\"",
+        ),
+        ("\"../paper.json\"", "Write it like this: theme = \"paper\""),
+        ("\"päper\"", "For example: theme = \"paper\""),
+        ("\"..\"", "For example: theme = \"paper\""),
+        ("5", "Write it like this: theme = \"5\""),
+    ] {
+        let source = format!("name = \"Shop\"\ncurrency = \"USD\"\ntheme = {value}\n{SHIPPING}");
+        let invalid = parse_shop(&source).unwrap_err();
+        assert_eq!(invalid.problems.len(), 1, "{value}");
+        let problem = &invalid.problems[0];
+        assert_eq!((problem.line, problem.help.as_str()), (3, help), "{value}");
+        assert_eq!(invalid.theme, None);
+    }
 }

@@ -1,10 +1,13 @@
 use std::{io, path::Path};
 
-use microshopic_core::{Currency, InvalidShop, Problem, Product, Shop, parse_product, parse_shop};
+use microshopic_core::{
+    Currency, InvalidShop, Problem, Product, Shop, Theme, ThemeSetting, parse_product, parse_shop,
+};
 use rayon::prelude::*;
 
 use crate::{
     check_pages::{CheckedPages, check_pages},
+    check_theme::check_theme,
     files,
     picture::{Picture, Unusable},
     report::{Finding, Report, count},
@@ -29,6 +32,7 @@ pub struct CheckedShop {
     pub shop: Shop,
     pub products: Vec<CheckedProduct>,
     pub pages: CheckedPages,
+    pub theme: Theme,
 }
 
 pub struct CheckedProduct {
@@ -46,34 +50,45 @@ pub fn check(folder: &Path) -> io::Result<(Report, Option<CheckedShop>)> {
         return Err(io::Error::new(io::ErrorKind::NotFound, message));
     }
     let mut report = Report::default();
-    let (shop, currency) = check_shop(folder, &mut report)?;
+    let (shop, currency, theme) = check_shop(folder, &mut report)?;
+    let theme = check_theme(folder, theme.as_ref(), &mut report)?;
     let products = check_products(folder, currency, &mut report)?;
     let pages = check_pages(folder, &products, &mut report)?;
     let shop = shop
+        .zip(theme)
         .filter(|_| report.findings.is_empty())
-        .map(|shop| CheckedShop {
+        .map(|(shop, theme)| CheckedShop {
             shop,
             products,
             pages,
+            theme,
         });
     Ok((report, shop))
 }
 
-/// Returns the shop and its currency. If the currency is unknown, returns one that accepts whole
+/// Returns the shop, its currency and the theme it asks for. If the currency is unknown, returns one that accepts whole
 /// prices and prices with two decimals, so products don't get misleading problems.
-fn check_shop(folder: &Path, report: &mut Report) -> io::Result<(Option<Shop>, Currency)> {
+fn check_shop(
+    folder: &Path,
+    report: &mut Report,
+) -> io::Result<(Option<Shop>, Currency, Option<ThemeSetting>)> {
     let path = "shop.toml";
     let Some(source) = read_text(folder, path, report)? else {
-        return Ok((None, Currency::USD));
+        return Ok((None, Currency::USD, None));
     };
     match parse_shop(&source) {
         Ok(shop) => {
             let currency = shop.currency;
-            Ok((Some(shop), currency))
+            let theme = shop.theme.clone();
+            Ok((Some(shop), currency, theme))
         }
-        Err(InvalidShop { currency, problems }) => {
+        Err(InvalidShop {
+            currency,
+            theme,
+            problems,
+        }) => {
             add_problems(path, problems, report);
-            Ok((None, currency.unwrap_or(Currency::USD)))
+            Ok((None, currency.unwrap_or(Currency::USD), theme))
         }
     }
 }
@@ -335,12 +350,9 @@ pub fn read_text(folder: &Path, path: &str, report: &mut Report) -> io::Result<O
 }
 
 pub fn add_problems(path: &str, problems: Vec<Problem>, report: &mut Report) {
-    report
-        .findings
-        .extend(problems.into_iter().map(|problem| Finding {
-            path: path.to_owned(),
-            line: Some(problem.line),
-            message: problem.message,
-            help: problem.help,
-        }));
+    report.findings.extend(
+        problems
+            .into_iter()
+            .map(|problem| Finding::at_line(path, problem)),
+    );
 }
