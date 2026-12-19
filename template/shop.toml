@@ -1,6 +1,7 @@
 name = "My shop"
 currency = "USD"
 tax = "included"
+theme = "default"
 
 [shipping]
 US = "5.00"
