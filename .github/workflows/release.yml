@@ -105,7 +105,7 @@ jobs:
     defaults:
       run:
         shell: bash
-        working-directory: examples/shop
+        working-directory: template
     steps:
       - uses: actions/checkout@v7
         with:
@@ -117,8 +117,10 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: package
-          path: examples/shop
+          path: template
       - run: |
+          # Replaces the published package with the new one.
+          rm package-lock.json
           echo '{ "private": true }' > package.json
           npm install --ignore-scripts ./microshopic-*.tgz
           npx --no-install microshopic build
@@ -130,9 +132,7 @@ jobs:
           mv about.md pages/about.md
       - name: Wrangler accepts the Worker
         if: matrix.os == 'ubuntu-latest'
-        run: |
-          npx --yes wrangler@4.176.0 deploy node_modules/microshopic/worker/index.js --dry-run \
-            --name test --compatibility-date 2026-12-01 --assets .microshopic/site
+        run: npx --yes wrangler@4.176.0 deploy --dry-run
       - name: Works on Alpine Linux
         if: matrix.os == 'ubuntu-latest'
         run: docker run --rm -v "$PWD:/shop" -w /shop node:24-alpine node node_modules/microshopic/cli.js check

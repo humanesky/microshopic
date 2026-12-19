@@ -1,0 +1,10 @@
+# Opens a pull request when there is a new version of Microshopic. The check builds your shop with
+# it, and merging it updates your shop.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    allow:
+      - dependency-name: microshopic

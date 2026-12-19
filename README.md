@@ -24,9 +24,9 @@ The repo says what is for sale, and Stripe records what sold. Products are not s
 
 ## Installing and updating
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/humanesky/microshopic-demo)
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/humanesky/microshopic/tree/main/template)
 
-You don't need to fork this repo to run a shop. Your shop is its own small repo, made from the [demo shop](https://github.com/humanesky/microshopic-demo), and Microshopic is an [npm package](https://www.npmjs.com/package/microshopic) that it uses:
+You don't need to fork this repo to run a shop. Your shop is its own small repo, made from the [`template`](template) folder, and Microshopic is an [npm package](https://www.npmjs.com/package/microshopic) that it uses:
 
 | Your shop repo | The `microshopic` package |
 |---|---|
@@ -39,7 +39,7 @@ You don't need to fork this repo to run a shop. Your shop is its own small repo,
 2. Enter your Stripe key and deploy.
 3. Edit the products, pages and `shop.toml` in your new repo. Each change on the `main` branch goes live by itself, usually within a minute. If the build finds a problem, such as a missing quote mark, your live shop stays as it was, and the build log in Cloudflare explains how to fix it. It can't notice a price that's wrong but written correctly.
 
-You can also copy the demo shop yourself and deploy it with Wrangler from anywhere.
+You can also copy the `template` folder yourself and deploy it with Wrangler from anywhere. The [demo shop](https://github.com/humanesky/microshopic-demo) shows a shop with more products.
 
 **To update**, change the version of the package. Each shop uses one exact version, so it changes only when you choose to update:
 
@@ -92,7 +92,7 @@ The menu shows About, Privacy and Terms first, then the other pages alphabetical
 
 Pages are only text, without `+++` settings. If a page doesn't have its own `# Heading`, it gets its name as the heading. Pictures go in the same folder, and the same Markdown rules apply as for product descriptions. The `pages` folder can't have subfolders, and a `README.md` in it is ignored.
 
-The texts in `examples/shop/pages` are examples, not legal advice. What you have to tell customers depends on where you sell.
+The texts in `template/pages` are examples, not legal advice. What you have to tell customers depends on where you sell.
 
 ## Shop settings
 
@@ -187,7 +187,7 @@ cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 cargo check -p microshopic-worker --target wasm32-unknown-unknown
-cargo run -- build examples/shop
+cargo run -- build template
 ```
 
 ### Releasing
@@ -197,6 +197,7 @@ The `npm` folder holds the npm package. The release workflow builds the Worker a
 1. Change `version` in `npm/package.json` through a pull request.
 2. After merging it, push a tag with the same version, such as `v0.1.0`.
 3. When the workflow has finished, approve the new version under **Staged Packages** on npmjs.com. It isn't public until then.
+4. Change the version in `template`, so new shops start with it: run `npm install --save-exact microshopic@latest` there and open a pull request. Anything in the template that needs the new version goes in the same pull request.
 
 npm trusts the workflow directly, so no npm token is stored on GitHub. This has to be set up once:
 

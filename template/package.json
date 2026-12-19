@@ -1,0 +1,20 @@
+{
+  "name": "my-shop",
+  "private": true,
+  "scripts": {
+    "check": "microshopic check",
+    "build": "microshopic build",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "microshopic": "0.2.0",
+    "wrangler": "4.176.0"
+  },
+  "cloudflare": {
+    "bindings": {
+      "STRIPE_SECRET_KEY": {
+        "description": "A Stripe sandbox key. It starts with rk_test_ or sk_test_."
+      }
+    }
+  }
+}

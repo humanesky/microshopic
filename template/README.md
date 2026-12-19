@@ -1,0 +1,56 @@
+# My shop
+
+This repo is your shop. Edit the files here, and the shop follows. It runs on [Microshopic](https://github.com/humanesky/microshopic) and Cloudflare, with payments through Stripe Checkout.
+
+> **Microshopic is in early development.** Use a Stripe sandbox key for now, so no real money is involved.
+
+## Change your shop
+
+You can edit everything on your git platform's website. If Cloudflare is connected to this repo, each change you commit to the main branch goes live by itself.
+
+| To | Do this |
+|---|---|
+| Change the shop's name, currency, tax or shipping prices | Edit `shop.toml` |
+| Change a product | Edit its `product.md` in `products/` |
+| Add a product | Add a folder to `products/` with a `product.md` file. The folder name becomes the product's address. |
+| Add pictures | Upload JPEG or PNG files to the product's folder. `main.png` or `main.jpg` is shown first. |
+| Mark a product as sold | Set `status = "sold"` in its `product.md` |
+| Change a page, such as About | Edit its file in `pages/` |
+| Add a page | Add a file such as `shipping_and_returns.md` to `pages/`. The menu shows it as "Shipping and returns". |
+
+A product file looks like this:
+
+```markdown
++++
+name = "Blue mug"
+price = "24.00"
++++
+
+Hand-thrown stoneware, 350 ml.
+```
+
+The [product file guide](https://github.com/humanesky/microshopic#product-files) lists all the settings.
+
+## Before you start selling
+
+- Replace the example texts in `pages/`. Every shop needs `about.md`, `privacy.md` and `terms.md`. What they have to say depends on where you sell.
+- Decide whether customers can pay in their own currency. Stripe can convert your prices on its payment page, at an exchange rate that includes a fee of 2-4%. You can turn this on or off in [Stripe's settings](https://dashboard.stripe.com/settings/adaptive-pricing).
+
+## Update Microshopic
+
+Your shop stays on the version in `package.json` until you change it.
+
+- **On GitHub**, Dependabot opens a pull request when there is a new version. If its check passes, merge it.
+- **Anywhere else**, run `npm install --save-exact microshopic@latest` and commit the result.
+
+To undo an update, revert that commit.
+
+## If something is wrong
+
+A mistake in a file stops the update, and your live shop stays as it was. The error names the file and the line, and explains how to fix it. Look for it in the Cloudflare build log or, on GitHub, in the **Actions** tab.
+
+## Keep your Stripe key out of this repo
+
+Store the key only in Cloudflare, as a secret named `STRIPE_SECRET_KEY`: open your Worker, then **Settings > Variables and Secrets**. If a key ever ends up in a file here, replace it in Stripe. Deleting the file isn't enough, because the repo keeps its history.
+
+We recommend making this repo private. In a public one, anyone can see hidden products, old prices and any location data in your original photos.
