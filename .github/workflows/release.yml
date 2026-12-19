@@ -1,10 +1,10 @@
 name: Release
 
-# Builds the npm package and tries it on every system. A tag such as v0.1.0 also sends it to npm,
+# Builds the npm package and tries it on every system, if a pull request changes the package. A tag such as v0.1.0 also sends it to npm,
 # where a maintainer has to approve it, and publishes its release notes on GitHub.
 on:
+  # No path filter here: the "package" job has to run on every pull request, because merging needs it.
   pull_request:
-    paths: [npm/**, notes/**, .github/workflows/release.yml]
   push:
     tags: ["v*"]
   workflow_dispatch:
@@ -16,7 +16,28 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      package: ${{ steps.package.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          # A pull request is checked out as a merge commit. Its first parent is the main branch.
+          fetch-depth: 2
+      - id: package
+        run: |
+          changed=true
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            files=$(git diff --name-only HEAD^1 HEAD -- npm notes .github/workflows/release.yml)
+            if [ -z "$files" ]; then changed=false; fi
+          fi
+          echo "changed=$changed" | tee -a "$GITHUB_OUTPUT"
+
   tool:
+    needs: changes
+    if: needs.changes.outputs.package == 'true'
     strategy:
       matrix:
         include:
@@ -50,6 +71,8 @@ jobs:
           if-no-files-found: error
 
   worker:
+    needs: changes
+    if: needs.changes.outputs.package == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -138,6 +161,21 @@ jobs:
       - name: Works on Alpine Linux
         if: matrix.os == 'ubuntu-latest'
         run: docker run --rm -v "$PWD:/shop" -w /shop node:24-alpine node node_modules/microshopic/cli.js check
+
+  # Merging needs this job. It passes if all tests did, or if the package didn't change.
+  package:
+    if: always()
+    needs: [changes, test]
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "Looking for changes: $CHANGES. Package changed: $CHANGED. Tests: $TESTS."
+          test "$CHANGES" = success
+          test "$TESTS" = success || { test "$CHANGED" = false && test "$TESTS" = skipped; }
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          CHANGED: ${{ needs.changes.outputs.package }}
+          TESTS: ${{ needs.test.result }}
 
   publish:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
