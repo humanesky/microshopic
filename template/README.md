@@ -11,6 +11,7 @@ You can edit everything on your git platform's website. If Cloudflare is connect
 | To | Do this |
 |---|---|
 | Change the shop's name, currency, tax or shipping prices | Edit `shop.toml` |
+| Change the look | Set `theme` in `shop.toml` to `"default"`, `"paper"` or `"night"`, or [make your own theme](https://github.com/humanesky/microshopic/blob/main/docs/themes.md) |
 | Change a product | Edit its `product.md` in `products/` |
 | Add a product | Add a folder to `products/` with a `product.md` file. The folder name becomes the product's address. |
 | Add pictures | Upload JPEG or PNG files to the product's folder. `main.png` or `main.jpg` is shown first. |
