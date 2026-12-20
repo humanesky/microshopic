@@ -2,6 +2,8 @@
 
 A tiny open-source shop for Cloudflare. Products live in the repo, a small Rust Worker creates Stripe Checkout Sessions, and Stripe keeps the sales records.
 
+**Website and documentation: [microshopic.com](https://microshopic.com)**
+
 > **Status: early development.** Building a shop, the cart and checkout work. Checkout is tested in Stripe's test mode, but not yet with real payments.
 
 ## Scope
@@ -17,7 +19,7 @@ Microshopic is for simple listings with pictures and a checkout.
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/humanesky/microshopic/tree/main/template)
 
-You need a Cloudflare account, a GitHub or GitLab account, and a [Stripe key](docs/checkout.md#your-stripe-key): a live key to sell, or a test key to try it out. You don't need to fork this repo: the button makes a small repo for your shop from the [`template`](template) folder, and Microshopic is an [npm package](https://www.npmjs.com/package/microshopic) that it uses. [Get started](docs/start.md) explains each step.
+You need a Cloudflare account, a GitHub or GitLab account, and a [Stripe key](https://microshopic.com/docs/checkout#your-stripe-key): a live key to sell, or a test key to try it out. You don't need to fork this repo: the button makes a small repo for your shop from the [`template`](template) folder, and Microshopic is an [npm package](https://www.npmjs.com/package/microshopic) that it uses. [Get started](https://microshopic.com/docs/start) explains each step.
 
 A product is a folder with pictures and a text file like this:
 
@@ -38,11 +40,11 @@ New shops can choose from three looks, or make their own:
 
 ## Documentation
 
-- [Get started](docs/start.md)
-- Your shop: [products](docs/products.md), [pages](docs/pages.md), [settings and shipping](docs/settings.md), [themes](docs/themes.md)
-- Selling: [cart and checkout](docs/checkout.md), [tax](docs/tax.md)
-- Running it: [your own domain](docs/domain.md), [updates](docs/updates.md), [finding mistakes](docs/check.md)
-- [How it works](docs/how-it-works.md)
+- [Get started](https://microshopic.com/docs/start)
+- Your shop: [products](https://microshopic.com/docs/products), [pages](https://microshopic.com/docs/pages), [settings and shipping](https://microshopic.com/docs/settings), [themes](https://microshopic.com/docs/themes)
+- Selling: [cart and checkout](https://microshopic.com/docs/checkout), [tax](https://microshopic.com/docs/tax)
+- Running it: [your own domain](https://microshopic.com/docs/domain), [updates](https://microshopic.com/docs/updates), [finding mistakes](https://microshopic.com/docs/check)
+- [How it works](https://microshopic.com/docs/how-it-works)
 
 ## Development
 
