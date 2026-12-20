@@ -8,8 +8,26 @@ Payments, receipts, refunds and the list of orders are all in your Stripe accoun
 
 ## Your Stripe key
 
-The checkout needs a Stripe key, stored in Cloudflare as a secret named `STRIPE_SECRET_KEY`. Use a [sandbox](https://docs.stripe.com/sandboxes) key for now. It starts with `sk_test_` or `rk_test_`.
+The checkout needs a secret key from your Stripe account. There are two kinds:
 
-To add or change it, open your Worker in Cloudflare, then **Settings > Variables and Secrets**. Select **Deploy** at the end, or the shop keeps using the old key.
+| Key | Starts with | What it does |
+|---|---|---|
+| Live | `sk_live_` or `rk_live_` | Takes real payments. Your shop needs this one to sell |
+| Test | `sk_test_` or `rk_test_` | Takes only [test cards](https://docs.stripe.com/testing), so no money moves. Good for trying out the shop |
 
-Never put the key in a file in your repo. If that happens, replace the key in Stripe. Deleting the file isn't enough, because the repo keeps its history.
+You find the live key in Stripe under [API keys](https://dashboard.stripe.com/apikeys), after Stripe has activated your account for payments. Test keys come from a [sandbox](https://docs.stripe.com/sandboxes). The key that starts with `pk_` is a different one and doesn't work here.
+
+You enter the key when you create the shop. Cloudflare stores it as a secret named `STRIPE_SECRET_KEY`.
+
+### From test to live
+
+1. In Cloudflare, open your Worker, then **Settings > Variables and Secrets**.
+2. Replace the value of `STRIPE_SECRET_KEY` with your live key.
+3. Select **Deploy**, or the shop keeps using the old key.
+4. Place a small order yourself and pay with a real card. Check that it's in Stripe, then refund it there.
+
+A sandbox has its own settings. If you use [Stripe Tax](tax.md), also set it up in your live account.
+
+### Keep it secret
+
+Anyone with your live key can use your Stripe account. Never put it in a file in your repo. If that happens, replace the key in Stripe. Deleting the file isn't enough, because the repo keeps its history.

@@ -2,7 +2,7 @@
 
 This repo is your shop. Edit the files here, and the shop follows. It runs on [Microshopic](https://github.com/humanesky/microshopic) and Cloudflare, with payments through Stripe Checkout.
 
-> **Microshopic is in early development.** Use a Stripe sandbox key for now, so no real money is involved.
+> **Microshopic is in early development.** Checkout is tested in Stripe's test mode, but not yet with real payments. Before you open your shop, place an order yourself and check that it arrives in Stripe.
 
 ## Change your shop
 
@@ -45,6 +45,7 @@ In Cloudflare, open your Worker, then **Settings > Domains & Routes > Add > Cust
 
 ## Before you start selling
 
+- If you started with a Stripe test key, [change it to your live key](https://github.com/humanesky/microshopic/blob/main/docs/checkout.md#from-test-to-live). Until then, nobody can pay you.
 - Replace the example texts in `pages/`. Every shop needs `about.md`, `privacy.md` and `terms.md`. What they have to say depends on where you sell.
 - Decide whether customers can pay in their own currency. Stripe can convert your prices on its payment page, at an exchange rate that includes a fee of 2-4%. You can turn this on or off in [Stripe's settings](https://dashboard.stripe.com/settings/adaptive-pricing).
 
