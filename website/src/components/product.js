@@ -35,7 +35,10 @@ export function readProduct(source) {
     if (text === "") return problem(line, `The ${key} is empty`, example);
     if (quotes === 0) return problem(line, `The ${key} must be in quotes`, fixed);
     if (quotes === 1) return problem(line, "A quote mark is missing", fixed);
-    if (readText(raw) === undefined) return problem(line, "This line isn't written correctly", example);
+    if (readText(raw) === undefined) {
+      // It can still be right: the real tool knows comments and more kinds of escapes.
+      return problem(line, "This small example can't read this line", example);
+    }
     if (key === "price") {
       if (!/^\d+(\.\d\d)?$/.test(text)) {
         const meant = text.replace(/^[$€£]\s*/, "").replace(/^(\d+),(\d\d)$/, "$1.$2");
