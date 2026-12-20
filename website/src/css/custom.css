@@ -1,36 +1,38 @@
 /* Served from this website, so no other company sees the visitors. */
 @import "@fontsource-variable/familjen-grotesk";
+@import "@fontsource-variable/fredoka";
 
 :root {
-  --ink: #2c2030;
-  --cloth: #e4dee6;
-  --glaze: #2d527a;
-  --towel: #8b3347;
+  --blue: #3a35e6; /* From the second half of the logo. */
+  --ink: #1d1648;
+  --quiet: #5c5780;
+  --tint: #ebebfc;
+  --problem: #a8204f;
+  --heading-font: "Fredoka Variable", system-ui, sans-serif;
 
   --ifm-font-family-base: "Familjen Grotesk Variable", system-ui, sans-serif;
   --ifm-font-size-base: 106.25%;
-  --ifm-color-primary: #2d527a;
-  --ifm-color-primary-dark: #284a6e;
-  --ifm-color-primary-darker: #264668;
-  --ifm-color-primary-darkest: #1f3955;
-  --ifm-color-primary-light: #325a86;
-  --ifm-color-primary-lighter: #345e8c;
-  --ifm-color-primary-lightest: #3c6b9f;
+  --ifm-color-primary: #3a35e6;
+  --ifm-color-primary-dark: #221cdf;
+  --ifm-color-primary-darker: #201bd3;
+  --ifm-color-primary-darkest: #1b16ae;
+  --ifm-color-primary-light: #524eea;
+  --ifm-color-primary-lighter: #5f5bec;
+  --ifm-color-primary-lightest: #8380f1;
   --ifm-font-color-base: var(--ink);
   --ifm-heading-color: var(--ink);
-  --ifm-heading-font-weight: 650;
-  --ifm-global-radius: 0.2rem;
+  --ifm-heading-font-family: var(--heading-font);
+  --ifm-heading-font-weight: 500;
+  --ifm-global-radius: 0.5rem;
   --ifm-navbar-shadow: none;
-  --ifm-navbar-background-color: var(--cloth);
-  --ifm-footer-background-color: var(--cloth);
+  --ifm-navbar-background-color: #fff;
+  --ifm-footer-background-color: var(--tint);
   --ifm-link-decoration: underline;
   --ifm-code-font-size: 88%;
 }
 
-h1,
-h2,
-h3 {
-  letter-spacing: -0.015em;
+.navbar__logo {
+  height: 2.1rem;
 }
 
 /* The menus look like links already. */
@@ -57,13 +59,13 @@ h3 {
 .menu__list-item-collapsible > .menu__link {
   padding-top: 1.1rem;
   background: none;
-  color: #655a68;
+  color: var(--quiet);
   font-size: 0.9rem;
   font-weight: 400;
   cursor: default;
 }
 
 :focus-visible {
-  outline: 2px solid var(--glaze);
+  outline: 2px solid var(--blue);
   outline-offset: 2px;
 }
