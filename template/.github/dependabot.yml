@@ -1,5 +1,5 @@
 # Opens a pull request when there is a new version of Microshopic. The check builds your shop with
-# it, and merging it updates your shop.
+# it, and merging it updates your shop. GitHub waits 3 days after a release, in case it has a problem.
 version: 2
 updates:
   - package-ecosystem: npm
