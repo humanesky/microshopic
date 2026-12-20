@@ -33,7 +33,10 @@ Choose Microshopic if you sell a handful of things, such as prints or mugs that 
 
 ## Do I need to know how to code?
 
-No, but you edit text files. You can do that on GitHub's or GitLab's website, without installing anything. If you make a mistake, the live shop stays as it was, and the build log [explains how to fix it](check.md).
+No, but you edit text files. You can do that on GitHub's or GitLab's website, without installing anything. What happens after a mistake depends on its kind:
+
+- **Mistakes in how a file is written**, such as a missing quote mark or a picture that doesn't exist, stop the update. Your live shop stays as it was, and the build log [explains how to fix it](check.md).
+- **Mistakes in what you wrote**, such as a typo or `price = "2.40"` instead of `"24.00"`, go live. Microshopic can't know what you meant, and customers pay the price in the file. Look at your shop after each change, especially at the prices.
 
 ## What can I sell with it?
 

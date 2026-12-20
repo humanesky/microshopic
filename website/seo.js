@@ -48,7 +48,7 @@ export const SEO = {
   },
   check: {
     title: "Find and fix mistakes in your shop's files",
-    description: "A mistake never breaks your live shop. The build stops, names the file and the line, and explains how to fix it.",
+    description: "If a file isn't written correctly, the build stops and your live shop stays as it was. How to find the error, and which mistakes it can't notice.",
   },
   "how-it-works": {
     title: "How a static shop works with Cloudflare Workers and Stripe",
