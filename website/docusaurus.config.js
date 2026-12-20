@@ -1,6 +1,19 @@
+import path from "node:path";
 import { themes } from "prism-react-renderer";
+import aiFiles from "./ai-files.js";
+import { SEO } from "./seo.js";
 
 const github = "https://github.com/humanesky/microshopic";
+
+/** Adds the title and description for search engines to a page in docs. */
+async function parseFrontMatter(params) {
+  const result = await params.defaultParseFrontMatter(params);
+  const id = path.basename(params.filePath, ".md");
+  if (path.basename(path.dirname(params.filePath)) !== "docs") return result;
+  if (!SEO[id]) throw new Error(`Add a title and a description for ${id} to website/seo.js`);
+  const heading = params.fileContent.match(/^# (.+)$/m)[1];
+  return { ...result, frontMatter: { ...result.frontMatter, ...SEO[id], sidebar_label: heading } };
+}
 
 /** @type {import("@docusaurus/types").Config} */
 export default {
@@ -13,7 +26,12 @@ export default {
   onBrokenLinks: "throw",
   onBrokenAnchors: "throw",
   // The documentation is plain Markdown that also has to work on GitHub.
-  markdown: { format: "detect", hooks: { onBrokenMarkdownLinks: "throw", onBrokenMarkdownImages: "throw" } },
+  markdown: {
+    format: "detect",
+    parseFrontMatter,
+    hooks: { onBrokenMarkdownLinks: "throw", onBrokenMarkdownImages: "throw" },
+  },
+  plugins: [aiFiles],
   presets: [
     [
       "classic",
@@ -22,9 +40,11 @@ export default {
         docs: {
           path: "../docs",
           sidebarPath: "./sidebars.js",
+          showLastUpdateTime: true,
           editUrl: ({ docPath }) => `${github}/edit/main/docs/${docPath}`,
         },
         blog: false,
+        sitemap: { lastmod: "date", changefreq: null, priority: null },
         theme: { customCss: "./src/css/custom.css" },
       }),
     ],
@@ -32,6 +52,8 @@ export default {
   themeConfig:
     /** @type {import("@docusaurus/preset-classic").ThemeConfig} */
     ({
+      // For link previews. Made from social.html.
+      image: "img/social.png",
       colorMode: { disableSwitch: true },
       navbar: {
         title: "Microshopic",
@@ -46,6 +68,7 @@ export default {
       footer: {
         links: [
           { label: "Get started", to: "/docs/start" },
+          { label: "Questions and answers", to: "/docs/faq" },
           { label: "Source code", href: github },
           { label: "Report a problem", href: `${github}/issues` },
           { label: "npm package", href: "https://www.npmjs.com/package/microshopic" },

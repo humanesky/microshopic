@@ -6,5 +6,6 @@ export default {
     { type: "category", label: "Selling", collapsible: false, items: ["checkout", "tax"] },
     { type: "category", label: "Running it", collapsible: false, items: ["domain", "embed", "updates", "check"] },
     "how-it-works",
+    "faq",
   ],
 };

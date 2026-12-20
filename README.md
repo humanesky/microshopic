@@ -45,6 +45,7 @@ New shops can choose from three looks, or make their own:
 - Selling: [cart and checkout](https://microshopic.com/docs/checkout), [tax](https://microshopic.com/docs/tax)
 - Running it: [your own domain](https://microshopic.com/docs/domain), [updates](https://microshopic.com/docs/updates), [finding mistakes](https://microshopic.com/docs/check)
 - [How it works](https://microshopic.com/docs/how-it-works)
+- [Questions and answers](https://microshopic.com/docs/faq): costs, what you can sell, and how it compares
 
 ## Development
 
