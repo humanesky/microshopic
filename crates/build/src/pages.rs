@@ -4,7 +4,7 @@ use microshopic_core::{
 };
 
 use crate::{
-    build::{Image, ListedProduct},
+    build::{Image, ListedProduct, LogoImage},
     check_pages::CheckedPage,
 };
 
@@ -16,6 +16,7 @@ const ON_PAGE: &str = "(min-width: 72rem) 42rem, (min-width: 48rem) 60vw, 100vw"
 /// What every page needs.
 pub struct Context<'a> {
     pub shop: &'a Shop,
+    pub logo: Option<&'a LogoImage>,
     /// Address of the stylesheet.
     pub style: &'a str,
     /// Web fonts that the theme loads.
@@ -45,7 +46,7 @@ pub fn shop(context: &Context, products: &[ListedProduct]) -> String {
     layout(
         context,
         name,
-        &html! { h1.shop-name { (name) } },
+        &html! { h1.shop-name { span { (brand(context)) } } },
         &content,
         &html! {},
     )
@@ -223,7 +224,22 @@ pub fn not_found(context: &Context) -> String {
 }
 
 fn home_link(context: &Context) -> Html {
-    html! { p.shop-name { a href="/" { (context.shop.name) } } }
+    html! { p.shop-name { a href="/" { (brand(context)) } } }
+}
+
+/// The logo and the name of the shop.
+fn brand(context: &Context) -> Html {
+    let name = &context.shop.name;
+    // Without a logo, the name always shows. The check makes sure of this too.
+    let shows_name = context.shop.name_hidden_at.is_none() || context.logo.is_none();
+    html! {
+        @if let Some(logo) = context.logo {
+            // Screen readers would read the name twice if it's also next to the logo.
+            img src=(logo.url) width=(logo.width) height=(logo.height)
+                alt=(if shows_name { "" } else { name });
+        }
+        @if shows_name { span { (name) } }
+    }
 }
 
 fn price(context: &Context, listed: &ListedProduct) -> Html {
@@ -275,7 +291,7 @@ fn layout(context: &Context, title: &str, header: &Html, content: &Html, script:
                 (script)
             }
             body {
-                header {
+                header.has-logo[context.logo.is_some()] {
                     (header)
                     (menu(context))
                 }

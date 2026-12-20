@@ -44,8 +44,9 @@ pub(crate) trait Fields {
         None
     }
 
-    fn is_text(_key: &str) -> bool {
-        true
+    /// What the value must be, for settings that aren't text in quotes.
+    fn unquoted(_key: &str) -> Option<&'static str> {
+        None
     }
 
     /// Help for an unknown setting that people are likely to try. `key` is in lower case.
@@ -161,7 +162,7 @@ impl<F: Fields> Reader<F> {
             .and_then(|table| table.into_iter().next());
         let result = match parsed {
             Some((_, value)) => self.fields.set(key, &value),
-            None => Err(describe_syntax(&F::label(key), &setting, F::is_text(key))),
+            None => Err(describe_syntax(&F::label(key), &setting, F::unquoted(key))),
         };
         if let Err(message) = result {
             let help = self.fix(key, setting.value);
@@ -257,7 +258,7 @@ fn unquote(value: &str) -> &str {
 }
 
 /// Explains why a line isn't valid TOML.
-fn describe_syntax(key: &str, setting: &Setting, is_text: bool) -> String {
+fn describe_syntax(key: &str, setting: &Setting, unquoted: Option<&str>) -> String {
     let value = setting.value;
     let is_straight = |c: char| c == '"' || c == '\'';
     let is_curly = |c: char| QUOTES.contains(&c) && !is_straight(c);
@@ -272,8 +273,8 @@ fn describe_syntax(key: &str, setting: &Setting, is_text: bool) -> String {
         || value.chars().count() == 1 && value.starts_with(is_straight)
     {
         "A quote mark is missing".into()
-    } else if !is_text {
-        format!("The {key} must be a whole number without quotes")
+    } else if let Some(kind) = unquoted {
+        format!("The {key} must be {kind} without quotes")
     } else if !value.starts_with(is_straight) {
         format!("The {key} must be in quotes")
     } else {

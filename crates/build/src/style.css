@@ -139,6 +139,25 @@ img {
   font-size: 1.25rem;
 }
 
+/* With a logo, the name and the menu are centered on it. */
+header.has-logo {
+  align-items: center;
+}
+
+.has-logo .shop-name > * {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--space-base) * 0.25) calc(var(--space-base) * 0.75);
+}
+
+/* The build sets its size: at most 240 x 48 pixels. */
+.shop-name img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0;
+}
+
 .shop-name a,
 .card {
   text-decoration: none;

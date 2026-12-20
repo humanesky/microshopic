@@ -585,3 +585,50 @@ fn a_broken_theme_line_is_not_asked_for_twice() {
         "Write it like this: theme = \"paper\"",
     ]]);
 }
+
+#[test]
+fn checks_the_logo() {
+    let png = picture(8, 8, ImageFormat::Png);
+    let shop = TestShop::new("logo");
+    shop.write("logo.png", &png);
+    // Only the first one is used, so the original can stay next to it.
+    shop.write("logo.svg", "<svg/>");
+    shop.write("shop.toml", format!("show-shop-name = false\n{SHOP}"));
+    shop.assert_fine();
+
+    let not_real = [
+        "This file isn't a real JPEG or PNG image",
+        "Changing the ending of the file name doesn't convert an image. Export it as JPEG or PNG \
+         and upload it again",
+    ];
+    let name = "The logo must be called logo.png or logo.jpg";
+    for (file, content, message, help) in [
+        ("logo.png", b"<svg/>".as_slice(), not_real[0], not_real[1]),
+        (
+            "logo.svg",
+            b"<svg/>",
+            "SVG images can't be used",
+            "Convert it to JPEG or PNG and upload that instead",
+        ),
+        ("Logo.PNG", &png, name, "Rename this file to logo.png"),
+        ("logo.jpeg", &jpeg(), name, "Rename this file to logo.jpg"),
+    ] {
+        let shop = TestShop::new("logo-problems");
+        // The missing logo isn't reported too.
+        shop.write("shop.toml", format!("show-shop-name = false\n{SHOP}"));
+        shop.write(file, content);
+        shop.assert_problems(&[[file, message, help]]);
+    }
+}
+
+#[test]
+fn a_hidden_name_needs_a_logo() {
+    let shop = TestShop::new("no-logo");
+    let problem = [
+        "shop.toml, line 1",
+        "The name can't be hidden, because the shop has no logo",
+        "Upload the logo as logo.png, next to shop.toml, or remove this line",
+    ];
+    shop.write("shop.toml", format!("show-shop-name = false\n{SHOP}"));
+    shop.assert_problems(&[problem]);
+}

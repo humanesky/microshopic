@@ -6,6 +6,7 @@ use microshopic_core::{
 use rayon::prelude::*;
 
 use crate::{
+    check_logo::check_logo,
     check_pages::{CheckedPages, check_pages},
     check_theme::check_theme,
     files,
@@ -33,6 +34,8 @@ pub struct CheckedShop {
     pub products: Vec<CheckedProduct>,
     pub pages: CheckedPages,
     pub theme: Theme,
+    /// The logo's file name.
+    pub logo: Option<String>,
 }
 
 pub struct CheckedProduct {
@@ -50,11 +53,13 @@ pub fn check(folder: &Path) -> io::Result<(Report, Option<CheckedShop>)> {
         return Err(io::Error::new(io::ErrorKind::NotFound, message));
     }
     let mut report = Report::default();
-    let (shop, currency, theme) = check_shop(folder, &mut report)?;
-    let theme = check_theme(folder, theme.as_ref(), &mut report)?;
-    let products = check_products(folder, currency, &mut report)?;
+    let settings = check_settings(folder, &mut report)?;
+    let logo = check_logo(folder, settings.name_hidden_at, &mut report)?;
+    let theme = check_theme(folder, settings.theme.as_ref(), &mut report)?;
+    let products = check_products(folder, settings.currency, &mut report)?;
     let pages = check_pages(folder, &products, &mut report)?;
-    let shop = shop
+    let shop = settings
+        .shop
         .zip(theme)
         .filter(|_| report.findings.is_empty())
         .map(|(shop, theme)| CheckedShop {
@@ -62,35 +67,53 @@ pub fn check(folder: &Path) -> io::Result<(Report, Option<CheckedShop>)> {
             products,
             pages,
             theme,
+            logo,
         });
     Ok((report, shop))
 }
 
-/// Returns the shop, its currency and the theme it asks for. If the currency is unknown, returns one that accepts whole
-/// prices and prices with two decimals, so products don't get misleading problems.
-fn check_shop(
-    folder: &Path,
-    report: &mut Report,
-) -> io::Result<(Option<Shop>, Currency, Option<ThemeSetting>)> {
+/// What `shop.toml` says. The parts that are fine can be used even if others have problems.
+struct Settings {
+    shop: Option<Shop>,
+    /// If it's unknown, this is one that accepts whole prices and prices with two decimals, so
+    /// products don't get misleading problems.
+    currency: Currency,
+    theme: Option<ThemeSetting>,
+    name_hidden_at: Option<usize>,
+}
+
+fn check_settings(folder: &Path, report: &mut Report) -> io::Result<Settings> {
     let path = "shop.toml";
     let Some(source) = read_text(folder, path, report)? else {
-        return Ok((None, Currency::USD, None));
+        return Ok(Settings {
+            shop: None,
+            currency: Currency::USD,
+            theme: None,
+            name_hidden_at: None,
+        });
     };
-    match parse_shop(&source) {
-        Ok(shop) => {
-            let currency = shop.currency;
-            let theme = shop.theme.clone();
-            Ok((Some(shop), currency, theme))
-        }
+    Ok(match parse_shop(&source) {
+        Ok(shop) => Settings {
+            currency: shop.currency,
+            theme: shop.theme.clone(),
+            name_hidden_at: shop.name_hidden_at,
+            shop: Some(shop),
+        },
         Err(InvalidShop {
             currency,
             theme,
+            name_hidden_at,
             problems,
         }) => {
             add_problems(path, problems, report);
-            Ok((None, currency.unwrap_or(Currency::USD), theme))
+            Settings {
+                shop: None,
+                currency: currency.unwrap_or(Currency::USD),
+                theme,
+                name_hidden_at,
+            }
         }
-    }
+    })
 }
 
 /// Returns the products whose product.md file is fine.
@@ -251,7 +274,7 @@ pub fn check_images(
     Ok(())
 }
 
-fn check_image(folder: &Path, path: &str) -> io::Result<Report> {
+pub fn check_image(folder: &Path, path: &str) -> io::Result<Report> {
     let mut report = Report::default();
     let (size, start) = files::peek(&folder.join(path))?;
     let extension = split_extension(path).1;
