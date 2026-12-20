@@ -2,7 +2,7 @@
 
 Your shop is a small Git repo with a few text files and your pictures. You can edit all of it on GitHub's or GitLab's website, without installing anything. To see one first, visit the [demo shop](https://demo.microshopic.com).
 
-> **Microshopic is in early development.** Checkout is tested in Stripe's test mode, but not yet with real payments. Before you open your shop, place an order yourself and check that it arrives in Stripe.
+> **Microshopic is in early development.** You can sell with a live Stripe key, but at your own risk: we take no responsibility for problems or losses. We have tested checkout in Stripe's test mode, but not yet with real payments. Before you open your shop, place an order yourself and check that it arrives in Stripe.
 
 ## What you need
 

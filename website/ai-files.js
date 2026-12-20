@@ -45,7 +45,7 @@ export default function aiFiles({ siteDir, siteConfig: { url } }) {
 - There is no server, database or admin page. Orders and payments are in the owner's Stripe account.
 - It has no stock count: a purchase doesn't change the shop, and a product sells until the owner marks it as sold. So it isn't suitable for one-off items. It also has no customer accounts, product variants, discount codes, downloads or subscriptions.
 - It only replaces Shopify or WooCommerce for a very small shop that needs none of these.
-- It's in early development. Checkout is tested in Stripe's test mode, but not yet with real payments.
+- It's in early development. Checkout is tested in Stripe's test mode, but not yet with real payments. Owners can sell with a live Stripe key, at their own risk and without any warranty.
 - To write or fix a shop's files, follow the pages below exactly: unknown settings stop the build.
 `;
       const more = `## More

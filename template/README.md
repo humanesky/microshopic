@@ -2,7 +2,7 @@
 
 This repo is your shop. Edit the files here, and the shop follows. It runs on [Microshopic](https://microshopic.com) and Cloudflare, with payments through Stripe Checkout.
 
-> **Microshopic is in early development.** Checkout is tested in Stripe's test mode, but not yet with real payments. Before you open your shop, place an order yourself and check that it arrives in Stripe.
+> **Microshopic is in early development.** You can sell with a live Stripe key, but at your own risk: we take no responsibility for problems or losses. We have tested checkout in Stripe's test mode, but not yet with real payments. Before you open your shop, place an order yourself and check that it arrives in Stripe.
 
 ## Change your shop
 

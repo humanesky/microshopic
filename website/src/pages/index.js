@@ -68,8 +68,9 @@ export default function Home() {
         </header>
 
         <p className={styles.status}>
-          <strong>Microshopic is in early development.</strong> Checkout is tested in Stripe's test mode, but not
-          yet with real payments. Try your shop with a test key before you sell with your live key.
+          <strong>Microshopic is in early development.</strong> You can sell with a live Stripe key, but at your own
+          risk: we take no responsibility for problems or losses. Checkout is tested in Stripe's test mode, but not yet
+          with real payments, so place an order yourself first.
         </p>
 
         <section className={styles.looks}>

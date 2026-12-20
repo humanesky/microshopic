@@ -53,4 +53,6 @@ It should, but we have only tested it with GitHub. Cloudflare supports [gitlab.c
 
 ## Is it ready for a real shop?
 
-Microshopic is in early development. Checkout is tested in Stripe's test mode, but not yet with real payments. Place an order yourself before you open your shop, and check that it arrives in Stripe. You can also try the [demo shop](https://demo.microshopic.com).
+Yes, at your own risk. You can use it with a live Stripe key and take real payments, but Microshopic is in early development, and we take no responsibility for problems or losses. The [MIT license](https://github.com/humanesky/microshopic/blob/main/LICENSE) says the same: it comes without any warranty.
+
+So far, we have tested checkout in Stripe's test mode, but not with real payments. Place an order yourself before you open your shop, and check that it arrives in Stripe. You can also try the [demo shop](https://demo.microshopic.com).
