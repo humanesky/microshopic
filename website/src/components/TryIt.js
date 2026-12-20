@@ -52,9 +52,9 @@ export default function TryIt() {
       </div>
       <div className={styles.product}>
         <svg viewBox="0 0 320 240" aria-hidden="true">
-          <ellipse cx="150" cy="203" rx="96" ry="13" fill="#cdc5cf" />
-          <path d="M200 92h16a35 35 0 0 1 0 70h-16" fill="none" stroke="#2d527a" strokeWidth="17" />
-          <rect x="80" y="48" width="125" height="156" rx="13" fill="#2d527a" />
+          <ellipse cx="150" cy="203" rx="96" ry="13" fill="#d6d5f0" />
+          <path d="M200 92h16a35 35 0 0 1 0 70h-16" fill="none" stroke="#3a35e6" strokeWidth="17" />
+          <rect x="80" y="48" width="125" height="156" rx="13" fill="#3a35e6" />
         </svg>
         <h2>{product.name}</h2>
         <p className={styles.price}>{product.price} USD</p>

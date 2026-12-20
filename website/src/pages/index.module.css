@@ -7,16 +7,10 @@
   padding-inline: max(1.25rem, calc((100vw - var(--wide)) / 2));
 }
 
-/* The stripes of a tea towel, woven into the end of the cloth. */
+/* The example reaches over the edge, onto the white page. */
 .hero {
-  padding-block: 4rem 9rem;
-  background:
-    linear-gradient(
-        var(--towel) 0 1.1rem, transparent 0 1.6rem, var(--towel) 0 1.9rem, transparent 0 2.4rem,
-        var(--towel) 0 3.5rem, transparent 0
-      )
-      0 calc(100% - 1.75rem) / 100% 3.5rem no-repeat,
-    var(--cloth);
+  padding-block: 4rem 0;
+  background: linear-gradient(var(--tint) calc(100% - 6rem), transparent 0);
 }
 
 .intro {
@@ -30,9 +24,9 @@
   max-width: 11ch;
   margin: 0;
   font-size: clamp(2.6rem, 6.2vw, 4.75rem);
-  font-weight: 700;
-  line-height: 0.98;
-  letter-spacing: -0.035em;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.01em;
 }
 
 .intro p {
@@ -51,7 +45,8 @@
 .deploy,
 .deploy:hover {
   padding: 0.7rem 1.2rem;
-  background: var(--glaze);
+  border-radius: 0.6rem;
+  background: var(--blue);
   color: #fff;
   font-weight: 600;
   text-decoration: none;
@@ -63,7 +58,7 @@
 
 .status {
   margin: 0;
-  padding-block: 1.5rem 0;
+  padding-block: 2rem 0;
 }
 
 .looks,
@@ -89,7 +84,8 @@
   width: 100%;
   height: auto;
   margin-bottom: 0.9rem;
-  border: 1px solid #d9d2db;
+  border: 1px solid #d8d7ee;
+  border-radius: 0.6rem;
 }
 
 .looks h3,
@@ -107,6 +103,10 @@
 .facts ul {
   margin: 0;
   padding-left: 1.1rem;
+}
+
+.facts p {
+  margin: 1.25rem 0 0;
 }
 
 .facts li + li {

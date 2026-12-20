@@ -19,8 +19,10 @@ async function parseFrontMatter(params) {
 export default {
   title: "Microshopic",
   tagline: "A tiny open-source shop for Cloudflare and Stripe",
-  favicon: "img/mug.svg",
+  favicon: "img/icon.svg",
   url: "https://microshopic.com",
+  // For home screens, where the icon needs a background.
+  headTags: [{ tagName: "link", attributes: { rel: "apple-touch-icon", href: "/img/icon-180.png" } }],
   baseUrl: "/",
   trailingSlash: false,
   onBrokenLinks: "throw",
@@ -56,8 +58,7 @@ export default {
       image: "img/social.png",
       colorMode: { disableSwitch: true },
       navbar: {
-        title: "Microshopic",
-        logo: { alt: "", src: "img/mug.svg" },
+        logo: { alt: "Microshopic", src: "img/logotype.svg", width: 190, height: 34 },
         items: [
           { to: "/docs/start", label: "Documentation", position: "right" },
           { href: "https://demo.microshopic.com", label: "Demo shop", position: "right" },
