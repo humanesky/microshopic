@@ -11,7 +11,7 @@ A tiny open-source shop for Cloudflare. Products live in the repo, a small Rust 
 Microshopic is for simple listings with pictures and a checkout.
 
 - **Max 20 products.** The build fails above that.
-- **No inventory, accounts, database or admin UI.** To mark a one-off item as sold, you commit the change.
+- **No inventory, accounts, database or admin UI.** A purchase doesn't change the shop, so it isn't made for one-off items. When a product runs out, you mark it as sold in its file.
 - **Stripe Checkout** handles payment, tax, shipping, receipts and sales records.
 - **Themes change style only.** Layout and HTML structure are fixed.
 

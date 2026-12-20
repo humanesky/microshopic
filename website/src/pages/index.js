@@ -104,7 +104,7 @@ export default function Home() {
           <div>
             <h2>What it leaves out</h2>
             <ul>
-              <li>Stock counts. You mark a one-off item as sold yourself</li>
+              <li>Stock counts. A purchase doesn't change the shop, so don't sell one-off items with it</li>
               <li>Customer accounts</li>
               <li>An admin page. You edit files, for example on GitHub's website</li>
               <li>Order lists. They are in your Stripe account</li>

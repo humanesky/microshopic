@@ -29,7 +29,7 @@ Only for a very small shop. Microshopic is much simpler than both, on purpose. T
 | Software | Free, open source | Monthly fee | Free, open source |
 | Hosting | Cloudflare's free plan is usually enough | Included | You need hosting for WordPress |
 
-Choose Microshopic if you sell a handful of things, such as your own pottery or prints, and want nothing to look after. If you need anything else from the table, use one of the others.
+Choose Microshopic if you sell a handful of things, such as prints or mugs that you can make again, and want nothing to look after. If you need anything else from the table, use one of the others.
 
 ## Do I need to know how to code?
 
@@ -41,11 +41,15 @@ Physical things that you ship. Customers choose a country in the cart, and Strip
 
 ## Can I sell one-off items?
 
-Yes. Microshopic has no stock count, so set `status = "sold"` in the product's file when it's gone. Until you do, a second customer could still buy it. You can then refund the payment in Stripe.
+No, Microshopic isn't made for that. A purchase doesn't change the shop: the product stays for sale until you edit its file. Until then, other customers can buy the same item, and you'd have to refund them. Sell things that you have enough of, or can make again.
 
 ## Can I add the shop to a website I already have?
 
 Yes. You can [show it in a frame](embed.md), link to it, or give it an address of its own, such as [`shop.example.com`](domain.md).
+
+## Does it work with GitLab?
+
+It should, but we have only tested it with GitHub. Cloudflare supports [gitlab.com](https://developers.cloudflare.com/workers/ci-cd/builds/git-integration/gitlab-integration/), but not a GitLab server of your own. One thing is different: GitHub can suggest [updates](updates.md) by itself, and on GitLab you change the version yourself or set up Renovate.
 
 ## Is it ready for a real shop?
 

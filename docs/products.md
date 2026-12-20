@@ -38,6 +38,6 @@ The description is Markdown without HTML. It can show a picture from the product
 
 ## Sold and hidden products
 
-Set `status = "sold"` when a one-off item is gone. It keeps its page but can't be bought. With `status = "hidden"`, the product is left out of the website completely.
+Set `status = "sold"` when a product has run out. This doesn't happen by itself after a purchase. The product keeps its page but can't be bought. With `status = "hidden"`, the product is left out of the website completely.
 
 A shop can have up to 20 products. The build fails above that.
