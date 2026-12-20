@@ -23,6 +23,7 @@ const ASSETS: &str = "_shop";
 
 const STYLE: &str = include_str!("style.css");
 const CART_SCRIPT: &str = include_str!("cart.js");
+const EMBED_SCRIPT: &str = include_str!("embed.js");
 const MENU_SCRIPT: &str = include_str!("menu.js");
 
 /// A picture on the website.
@@ -94,6 +95,7 @@ pub fn build(folder: &Path, shop: CheckedShop) -> io::Result<usize> {
 
     let style = output.add_asset(format!("{}\n{STYLE}", shop.theme.css).as_bytes(), "css")?;
     let cart_script = output.add_asset(CART_SCRIPT.as_bytes(), "js")?;
+    let embed_script = output.add_asset(EMBED_SCRIPT.as_bytes(), "js")?;
     let menu_script = output.add_asset(MENU_SCRIPT.as_bytes(), "js")?;
     let page_folder = folder.join(check_pages::FOLDER);
     let page_images = shop.pages.images.par_iter();
@@ -109,6 +111,7 @@ pub fn build(folder: &Path, shop: CheckedShop) -> io::Result<usize> {
         style: &style,
         fonts: &shop.theme.fonts,
         cart_script: &cart_script,
+        embed_script: &embed_script,
         menu_script: &menu_script,
         pages: &shop.pages.pages,
     };
@@ -167,7 +170,7 @@ fn sort_images(images: &mut Vec<String>) {
 }
 
 /// The security policy allows only what the pages use: their own files, the theme's fonts, and sending the cart to
-/// the Worker, which redirects to Stripe.
+/// the Worker, which redirects to Stripe. Other websites may show the shop in a frame, see `embed.js`.
 fn headers(fonts: &[FontImport]) -> String {
     let hosts = |host: fn(&FontImport) -> &str| {
         let hosts: BTreeSet<&str> = fonts.iter().map(host).collect();
@@ -184,8 +187,7 @@ fn headers(fonts: &[FontImport]) -> String {
     format!(
         "/*
   Content-Security-Policy: default-src 'none'; img-src 'self'; script-src 'self'; \
-style-src 'self'{styles};{fonts} base-uri 'none'; form-action 'self' https://checkout.stripe.com; \
-frame-ancestors 'none'
+style-src 'self'{styles};{fonts} base-uri 'none'; form-action 'self' https://checkout.stripe.com
   Referrer-Policy: strict-origin-when-cross-origin
   X-Content-Type-Options: nosniff
 

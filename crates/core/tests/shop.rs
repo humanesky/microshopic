@@ -37,7 +37,7 @@ fn reports_every_problem_and_keeps_a_valid_currency() {
             (
                 3,
                 "There is no setting called \"slogan\"",
-                "Remove this line. The settings are: name, currency, tax, theme, show-shop-name"
+                "Remove this line. The settings are: name, currency, tax, theme, show-shop-name, homepage"
             ),
         ]
     );
@@ -118,7 +118,7 @@ fn explains_broken_tax() {
         (
             "taxes = \"added\"",
             "There is no setting called \"taxes\"",
-            "Remove this line. The settings are: name, currency, tax, theme, show-shop-name",
+            "Remove this line. The settings are: name, currency, tax, theme, show-shop-name, homepage",
         ),
         (
             "taxs = \"added\"",
@@ -404,6 +404,54 @@ fn the_name_can_be_hidden() {
             "logo = \"logo.png\"",
             "There is no setting called \"logo\"",
             "Remove this line. Upload the logo as logo.png, next to shop.toml, and it's shown by itself",
+        ),
+    ] {
+        let problems = parse_shop(&source(line)).unwrap_err().problems;
+        let found: Vec<(usize, &str, &str)> = problems
+            .iter()
+            .map(|p| (p.line, p.message.as_str(), p.help.as_str()))
+            .collect();
+        assert_eq!(found, [(3, message, help)], "{line}");
+    }
+}
+
+#[test]
+fn reads_the_homepage() {
+    let source = |line: &str| format!("name = \"Shop\"\ncurrency = \"USD\"\n{line}\n{SHIPPING}");
+    assert_eq!(parse_shop(&source("")).unwrap().homepage, None);
+    for address in [
+        "https://example.com",
+        "http://www.example.com/",
+        "https://social.example/@me?tab=shop",
+        "https://müller.example",
+        "https://example.com:8443/me",
+    ] {
+        let shop = parse_shop(&source(&format!("homepage = \"{address}\""))).unwrap();
+        assert_eq!(shop.homepage.as_deref(), Some(address));
+    }
+
+    let full = "The homepage must be a full address, starting with https://";
+    let fixed = "Write it like this: homepage = \"https://example.com/me\"";
+    let example = "For example: homepage = \"https://example.com\"";
+    for (line, message, help) in [
+        ("homepage = \"example.com/me\"", full, fixed),
+        (
+            "homepage = example.com/me",
+            "The homepage must be in quotes",
+            fixed,
+        ),
+        ("homepage = \"javascript:alert(1)\"", full, example),
+        ("homepage = \"javascript://example.com\"", full, example),
+        ("homepage = \"me@example.com\"", full, example),
+        ("homepage = \"https://\"", full, example),
+        ("homepage = \"https://example.com:\"", full, example),
+        ("homepage = \"https://example.com:99999\"", full, example),
+        ("homepage = \"https://my site.com\"", full, example),
+        ("homepage = \"my site\"", full, example),
+        (
+            "website = \"https://example.com\"",
+            "There is no setting called \"website\"",
+            "Use \"homepage\" for your own website, for example homepage = \"https://example.com\"",
         ),
     ] {
         let problems = parse_shop(&source(line)).unwrap_err().problems;

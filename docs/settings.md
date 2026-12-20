@@ -15,6 +15,14 @@ OTHER = "15.00"
 
 The currency is a three-letter code that [Stripe supports](https://docs.stripe.com/currencies). `tax` and `theme` are optional, see [Tax](tax.md) and [Themes](themes.md).
 
+## Your homepage
+
+Needs version 0.5.0 or newer. Every page has a footer with a link to microshopic.com. If you have a website of your own, add a link to it there. Put this line above `[shipping]`:
+
+```toml
+homepage = "https://example.com"
+```
+
 ## Logo
 
 Needs version 0.5.0 or newer. Upload your logo as `logo.png` or `logo.jpg`, next to `shop.toml`. It then appears before the shop's name on every page.

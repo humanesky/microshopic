@@ -20,6 +20,8 @@ pub struct Shop {
     pub theme: Option<ThemeSetting>,
     /// The line in `shop.toml` that hides the name, so that only the logo is shown.
     pub name_hidden_at: Option<usize>,
+    /// The address of the owner's own website.
+    pub homepage: Option<String>,
 }
 
 /// The theme that a shop asks for.
@@ -72,6 +74,7 @@ pub fn parse_shop(source: &str) -> Result<Shop, InvalidShop> {
         tax: Tax::default(),
         theme: None,
         show_name: true,
+        homepage: None,
     });
     // The line that says [shipping], and the lines below it.
     let mut header = None;
@@ -112,6 +115,7 @@ pub fn parse_shop(source: &str) -> Result<Shop, InvalidShop> {
         tax,
         theme,
         show_name,
+        homepage,
     } = reader.fields;
     let name_hidden_at = show_name_line.filter(|_| !show_name);
     let theme = theme
@@ -142,6 +146,7 @@ pub fn parse_shop(source: &str) -> Result<Shop, InvalidShop> {
             shipping,
             theme,
             name_hidden_at,
+            homepage,
         }),
         _ => {
             problems.sort_by_key(|problem| problem.line);
@@ -207,10 +212,12 @@ struct ShopFields {
     tax: Tax,
     theme: Option<String>,
     show_name: bool,
+    homepage: Option<String>,
 }
 
 impl Fields for ShopFields {
-    const KEYS: &'static [&'static str] = &["name", "currency", "tax", "theme", SHOW_NAME];
+    const KEYS: &'static [&'static str] =
+        &["name", "currency", "tax", "theme", SHOW_NAME, "homepage"];
     const NOT_A_SETTING: &'static str = "Remove it, or start it with # to keep it as a note";
 
     fn set(&mut self, key: &str, value: &Value) -> Result<(), String> {
@@ -235,6 +242,14 @@ impl Fields for ShopFields {
                     return Err("The theme must be a name with only a-z, 0-9 and hyphens".into());
                 }
                 self.theme = Some(text.to_owned());
+            }
+            "homepage" => {
+                if !is_web_address(text) {
+                    return Err(
+                        "The homepage must be a full address, starting with https://".into(),
+                    );
+                }
+                self.homepage = Some(text.to_owned());
             }
             _ => {
                 let currency = Currency::from_code(text)
@@ -267,6 +282,7 @@ impl Fields for ShopFields {
             "tax" => self.tax = Tax::default(),
             "theme" => self.theme = None,
             SHOW_NAME => self.show_name = true,
+            "homepage" => self.homepage = None,
             _ => self.currency = None,
         }
     }
@@ -285,6 +301,10 @@ impl Fields for ShopFields {
         }
         if key == "theme" {
             return theme_name(text).map(|name| quote(&name));
+        }
+        if key == "homepage" {
+            let address = format!("https://{text}");
+            return is_web_address(&address).then(|| quote(&address));
         }
         if key == SHOW_NAME {
             return match text.to_lowercase().as_str() {
@@ -308,6 +328,7 @@ impl Fields for ShopFields {
             "tax" => "tax = \"included\"",
             "theme" => "theme = \"paper\"",
             SHOW_NAME => "show-shop-name = false",
+            "homepage" => "homepage = \"https://example.com\"",
             _ => "currency = \"USD\"",
         }
         .to_owned()
@@ -337,6 +358,9 @@ impl Fields for ShopFields {
             }
             "show-name" | "show_name" | "hide-name" | "hide_name" | "hide-shop-name"
             | "hide_shop_name" => "To show only the logo, write show-shop-name = false",
+            "website" | "site" | "url" | "link" | "home" => {
+                "Use \"homepage\" for your own website, for example homepage = \"https://example.com\""
+            }
             "vat" | "gst" | "sales_tax" => {
                 "Use \"tax\" to say if your prices have tax in them, for example tax = \"included\""
             }
@@ -354,6 +378,23 @@ impl Fields for ShopFields {
             _ => return None,
         })
     }
+}
+
+/// Whether `text` is a full address of a public website.
+fn is_web_address(text: &str) -> bool {
+    let Some((scheme, rest)) = text.split_once("://") else {
+        return false;
+    };
+    let host = rest.split(['/', '?', '#']).next().unwrap_or(rest);
+    let (host, port) = host.split_once(':').unwrap_or((host, "443"));
+    let is_label =
+        |label: &str| !label.is_empty() && label.chars().all(|c| c.is_alphanumeric() || c == '-');
+    matches!(scheme, "https" | "http")
+        && port.chars().all(|c| c.is_ascii_digit())
+        && port.parse::<u16>().is_ok_and(|port| port > 0)
+        && host.contains('.')
+        && host.split('.').all(is_label)
+        && !text.contains(|c: char| c.is_whitespace() || c.is_control())
 }
 
 /// The name of a theme that `text` stands for, which can also be the path of its file.

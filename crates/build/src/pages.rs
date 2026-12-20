@@ -23,6 +23,8 @@ pub struct Context<'a> {
     pub fonts: &'a [FontImport],
     /// Address of the script for the cart.
     pub cart_script: &'a str,
+    /// Address of the script for showing the shop inside other websites.
+    pub embed_script: &'a str,
     /// Address of the script for the menu.
     pub menu_script: &'a str,
     /// Pages to link to in the menu.
@@ -288,6 +290,8 @@ fn layout(context: &Context, title: &str, header: &Html, content: &Html, script:
                     link rel="stylesheet" href=(font.url);
                 }
                 link rel="stylesheet" href=(context.style);
+                // Before the page is shown, so the menu doesn't appear for a moment.
+                script src=(context.embed_script) {}
                 (script)
             }
             body {
@@ -298,10 +302,32 @@ fn layout(context: &Context, title: &str, header: &Html, content: &Html, script:
                 // Right here, so the menu is ready before the page is shown.
                 script src=(context.menu_script) {}
                 main { (content) }
+                (footer(context))
+                // Only visible when the page is embedded.
+                a.open-shop href="/" target="_blank" rel="noopener" { "Open shop" }
             }
         }
     };
     page.into_string()
+}
+
+fn footer(context: &Context) -> Html {
+    html! {
+        footer {
+            @if let Some(homepage) = &context.shop.homepage {
+                a href=(homepage) { (short_address(homepage)) }
+            }
+            span { "Made with " a href="https://microshopic.com" { "microshopic.com" } }
+        }
+    }
+}
+
+/// `https://www.example.com/` as people write it: `example.com`.
+fn short_address(address: &str) -> &str {
+    let short = address.split_once("://").map_or(address, |(_, rest)| rest);
+    let short = short.split(['?', '#']).next().unwrap_or(short);
+    let short = short.strip_prefix("www.").unwrap_or(short);
+    short.trim_end_matches('/')
 }
 
 /// Links to all pages. The script moves the ones that don't fit under "More…". Without the script,
