@@ -17,6 +17,8 @@ The checkout needs a secret key from your Stripe account. There are two kinds:
 
 You find the live key in Stripe under [API keys](https://dashboard.stripe.com/apikeys), after Stripe has activated your account for payments. Test keys come from a [sandbox](https://docs.stripe.com/sandboxes). The key that starts with `pk_` is a different one and doesn't work here.
 
+Keys that start with `rk_` are restricted: they can do only what you allow. Give the key **write** permission for **Checkout Sessions**, or customers can't check out. We haven't tested yet whether that's enough in every case, so place a test order.
+
 You enter the key when you create the shop. Cloudflare stores it as a secret named `STRIPE_SECRET_KEY`.
 
 ### From test to live

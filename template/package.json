@@ -13,7 +13,7 @@
   "cloudflare": {
     "bindings": {
       "STRIPE_SECRET_KEY": {
-        "description": "Your secret key from [Stripe](https://dashboard.stripe.com/apikeys). To sell, enter a live key, which starts with `sk_live_` or `rk_live_`. To try out the shop first, enter a test key, which starts with `sk_test_` or `rk_test_`. You can change it later."
+        "description": "Your secret key from [Stripe](https://dashboard.stripe.com/apikeys). To sell, enter a live key, which starts with `sk_live_` or `rk_live_`. To try out the shop first, enter a test key, which starts with `sk_test_` or `rk_test_`. A restricted key (`rk_`) needs write permission for Checkout Sessions. You can change the key later."
       }
     }
   }
