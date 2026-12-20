@@ -1,0 +1,87 @@
+import Link from "@docusaurus/Link";
+import Layout from "@theme/Layout";
+import TryIt from "../components/TryIt";
+import defaultTheme from "../../../docs/images/theme-default.png";
+import nightTheme from "../../../docs/images/theme-night.png";
+import paperTheme from "../../../docs/images/theme-paper.png";
+import styles from "./index.module.css";
+
+const DEPLOY =
+  "https://deploy.workers.cloudflare.com/?url=https://github.com/humanesky/microshopic/tree/main/template";
+
+const LOOKS = [
+  { name: "default", image: defaultTheme, text: "Plain white, with the customer's own system font." },
+  { name: "paper", image: paperTheme, text: "Warm paper, serif letters and square corners." },
+  { name: "night", image: nightTheme, text: "Dark, with amber buttons and round corners." },
+];
+
+export default function Home() {
+  return (
+    <Layout description="A tiny open-source shop. Your products are text files in a Git repo, Cloudflare hosts the shop, and Stripe takes the payments.">
+      <main className={styles.home}>
+        <header className={styles.hero}>
+          <div className={styles.intro}>
+            <h1>A whole shop in one small folder</h1>
+            <div>
+              <p>
+                Each product is a text file with pictures next to it. Cloudflare hosts the shop, and Stripe takes the
+                payments. For up to 20 products.
+              </p>
+              <p className={styles.actions}>
+                <Link className={styles.deploy} to={DEPLOY}>Deploy to Cloudflare</Link>
+                <Link to="/docs/start">Read how to get started</Link>
+              </p>
+            </div>
+          </div>
+          <TryIt />
+        </header>
+
+        <p className={styles.status}>
+          <strong>Microshopic is in early development.</strong> Checkout has only been tested in a Stripe sandbox, so
+          don't use it for real sales yet.
+        </p>
+
+        <section className={styles.looks}>
+          <h2>Pick a look, or make your own</h2>
+          <p>
+            A look is one file with colors, fonts, spacing and corners. New shops have three, and a fourth to start your
+            own from. You can also give <Link to="/docs/themes">the theme guide</Link> to an AI assistant and describe
+            what you want.
+          </p>
+          <ul>
+            {LOOKS.map(({ name, image, text }) => (
+              <li key={name}>
+                <img src={image} alt="" width="900" height="425" loading="lazy" />
+                <h3>{name}</h3>
+                <p>{text}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className={styles.facts}>
+          <div>
+            <h2>What it does</h2>
+            <ul>
+              <li>Makes a website from your files, with a gallery for each product</li>
+              <li>Keeps a cart, and sends customers to Stripe's payment page</li>
+              <li>Charges one shipping price per country</li>
+              <li>Lets Stripe calculate tax, if you turn it on there</li>
+              <li>Explains mistakes in plain words, and keeps the live shop as it was until they're fixed</li>
+            </ul>
+          </div>
+          <div>
+            <h2>What it leaves out</h2>
+            <ul>
+              <li>Stock counts. You mark a one-off item as sold yourself</li>
+              <li>Customer accounts</li>
+              <li>An admin page. You edit files, for example on GitHub's website</li>
+              <li>Order lists. They are in your Stripe account</li>
+              <li>More than 20 products</li>
+            </ul>
+          </div>
+        </section>
+      </main>
+    </Layout>
+  );
+}

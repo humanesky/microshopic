@@ -25,7 +25,7 @@ New shops start with these:
 |---|---|---|
 | ![A white shop page with black text](images/theme-default.png) | ![A cream shop page with serif letters](images/theme-paper.png) | ![A dark shop page with light text](images/theme-night.png) |
 
-They are yours to change, and updates of Microshopic leave them as they are. If your shop doesn't have one of these files, copy it from the [template](../template/themes).
+They are yours to change, and updates of Microshopic leave them as they are. If your shop doesn't have one of these files, copy it from the [template](https://github.com/humanesky/microshopic/tree/main/template/themes).
 
 ## Make your own
 

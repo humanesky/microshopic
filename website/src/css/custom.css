@@ -1,0 +1,69 @@
+/* Served from this website, so no other company sees the visitors. */
+@import "@fontsource-variable/familjen-grotesk";
+
+:root {
+  --ink: #2c2030;
+  --cloth: #e4dee6;
+  --glaze: #2d527a;
+  --towel: #8b3347;
+
+  --ifm-font-family-base: "Familjen Grotesk Variable", system-ui, sans-serif;
+  --ifm-font-size-base: 106.25%;
+  --ifm-color-primary: #2d527a;
+  --ifm-color-primary-dark: #284a6e;
+  --ifm-color-primary-darker: #264668;
+  --ifm-color-primary-darkest: #1f3955;
+  --ifm-color-primary-light: #325a86;
+  --ifm-color-primary-lighter: #345e8c;
+  --ifm-color-primary-lightest: #3c6b9f;
+  --ifm-font-color-base: var(--ink);
+  --ifm-heading-color: var(--ink);
+  --ifm-heading-font-weight: 650;
+  --ifm-global-radius: 0.2rem;
+  --ifm-navbar-shadow: none;
+  --ifm-navbar-background-color: var(--cloth);
+  --ifm-footer-background-color: var(--cloth);
+  --ifm-link-decoration: underline;
+  --ifm-code-font-size: 88%;
+}
+
+h1,
+h2,
+h3 {
+  letter-spacing: -0.015em;
+}
+
+/* The menus look like links already. */
+.navbar a,
+.menu a,
+.footer a,
+.table-of-contents a,
+.breadcrumbs a,
+.pagination-nav a {
+  text-decoration: none;
+}
+
+.markdown {
+  --ifm-h1-font-size: 2.4rem;
+  --ifm-h2-font-size: 1.6rem;
+  --ifm-h3-font-size: 1.25rem;
+}
+
+.markdown th {
+  text-align: left;
+}
+
+/* These only group the pages below them, and can't be clicked. */
+.menu__list-item-collapsible > .menu__link {
+  padding-top: 1.1rem;
+  background: none;
+  color: #655a68;
+  font-size: 0.9rem;
+  font-weight: 400;
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 2px solid var(--glaze);
+  outline-offset: 2px;
+}

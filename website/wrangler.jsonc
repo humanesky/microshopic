@@ -1,0 +1,12 @@
+{
+  "name": "microshopic-website",
+  "compatibility_date": "2026-12-01",
+  // Only static files, so there is no Worker script.
+  "assets": {
+    "directory": "build",
+    "not_found_handling": "404-page"
+  },
+  "routes": [{ "pattern": "microshopic.com", "custom_domain": true }],
+  "workers_dev": false,
+  "previews": {}
+}

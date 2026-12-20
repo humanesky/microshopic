@@ -37,7 +37,7 @@ price = "24.00"
 Hand-thrown stoneware, 350 ml.
 ```
 
-The [product file guide](https://github.com/humanesky/microshopic#product-files) lists all the settings.
+The [product file guide](https://github.com/humanesky/microshopic/blob/main/docs/products.md) lists all the settings.
 
 ## Use your own domain
 
