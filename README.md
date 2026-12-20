@@ -2,7 +2,7 @@
 
 A tiny open-source shop for Cloudflare. Products live in the repo, a small Rust Worker creates Stripe Checkout Sessions, and Stripe keeps the sales records.
 
-> **Status: early development.** Building a shop, the cart and checkout work, but checkout has only been tested in a Stripe sandbox. Parts marked as planned don't exist yet.
+> **Status: early development.** Building a shop, the cart and checkout work. Checkout is tested in Stripe's test mode, but not yet with real payments.
 
 ## Scope
 
@@ -17,7 +17,7 @@ Microshopic is for simple listings with pictures and a checkout.
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/humanesky/microshopic/tree/main/template)
 
-You need a Cloudflare account, a GitHub or GitLab account, and a [Stripe sandbox](https://docs.stripe.com/sandboxes) key. You don't need to fork this repo: the button makes a small repo for your shop from the [`template`](template) folder, and Microshopic is an [npm package](https://www.npmjs.com/package/microshopic) that it uses. [Get started](docs/start.md) explains each step.
+You need a Cloudflare account, a GitHub or GitLab account, and a [Stripe key](docs/checkout.md#your-stripe-key): a live key to sell, or a test key to try it out. You don't need to fork this repo: the button makes a small repo for your shop from the [`template`](template) folder, and Microshopic is an [npm package](https://www.npmjs.com/package/microshopic) that it uses. [Get started](docs/start.md) explains each step.
 
 A product is a folder with pictures and a text file like this:
 

@@ -2,13 +2,13 @@
 
 Your shop is a small Git repo with a few text files and your pictures. You can edit all of it on GitHub's or GitLab's website, without installing anything.
 
-> **Microshopic is in early development.** Checkout has only been tested in a Stripe sandbox. Use a sandbox key for now, so no real money is involved.
+> **Microshopic is in early development.** Checkout is tested in Stripe's test mode, but not yet with real payments. Before you open your shop, place an order yourself and check that it arrives in Stripe.
 
 ## What you need
 
 - A [Cloudflare](https://dash.cloudflare.com/sign-up) account, which hosts the shop
 - A [GitHub](https://github.com/signup) or GitLab account, which keeps its files
-- A [Stripe sandbox](https://docs.stripe.com/sandboxes) key, for the checkout
+- A [Stripe](https://dashboard.stripe.com/register) account and its [secret key](checkout.md#your-stripe-key). To sell, you need a live key. To try things out first, use a test key
 
 ## Create the shop
 
@@ -37,6 +37,7 @@ Each change on the `main` branch goes live by itself, usually within a minute. I
 
 ## Before you start selling
 
+- If you started with a Stripe test key, [change it to your live key](checkout.md#from-test-to-live). Until then, nobody can pay you.
 - Replace the example texts in `pages/`. What they have to say depends on where you sell.
 - Decide how your prices relate to [tax](tax.md).
 - Decide whether customers can pay in their own currency. Stripe can convert your prices on its payment page, at an exchange rate that includes a fee of 2-4%. You can turn this on or off in [Stripe's settings](https://dashboard.stripe.com/settings/adaptive-pricing).
