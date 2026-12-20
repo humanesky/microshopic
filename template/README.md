@@ -12,7 +12,7 @@ You can edit everything on your git platform's website. If Cloudflare is connect
 |---|---|
 | Change the shop's name, currency, tax or shipping prices | Edit `shop.toml` |
 | Change the look | Set `theme` in `shop.toml` to `"default"`, `"paper"` or `"night"`. These are files in `themes/`, and you can change them. All except `default` load fonts from Google, which then sees your customers' IP addresses |
-| Make your own theme | Edit `themes/_custom.tokens.json` and rename it, for example to `market.tokens.json`. Then set `theme = "market"` in `shop.toml`. The [theme guide](https://github.com/humanesky/microshopic/blob/main/docs/themes.md) explains the settings |
+| Make your own theme | Edit `themes/_custom.tokens.json` and set `theme = "_custom"` in `shop.toml`. The [theme guide](https://github.com/humanesky/microshopic/blob/main/docs/themes.md) explains the settings |
 | Change a product | Edit its `product.md` in `products/` |
 | Add a product | Add a folder to `products/` with a `product.md` file. The folder name becomes the product's address. |
 | Add pictures | Upload JPEG or PNG files to the product's folder. `main.png` or `main.jpg` is shown first. |
