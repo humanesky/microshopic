@@ -386,9 +386,12 @@ fn is_web_address(text: &str) -> bool {
         return false;
     };
     let host = rest.split(['/', '?', '#']).next().unwrap_or(rest);
+    let (host, port) = host.split_once(':').unwrap_or((host, "443"));
     let is_label =
         |label: &str| !label.is_empty() && label.chars().all(|c| c.is_alphanumeric() || c == '-');
     matches!(scheme, "https" | "http")
+        && port.chars().all(|c| c.is_ascii_digit())
+        && port.parse::<u16>().is_ok_and(|port| port > 0)
         && host.contains('.')
         && host.split('.').all(is_label)
         && !text.contains(|c: char| c.is_whitespace() || c.is_control())

@@ -424,6 +424,7 @@ fn reads_the_homepage() {
         "http://www.example.com/",
         "https://social.example/@me?tab=shop",
         "https://müller.example",
+        "https://example.com:8443/me",
     ] {
         let shop = parse_shop(&source(&format!("homepage = \"{address}\""))).unwrap();
         assert_eq!(shop.homepage.as_deref(), Some(address));
@@ -443,6 +444,8 @@ fn reads_the_homepage() {
         ("homepage = \"javascript://example.com\"", full, example),
         ("homepage = \"me@example.com\"", full, example),
         ("homepage = \"https://\"", full, example),
+        ("homepage = \"https://example.com:\"", full, example),
+        ("homepage = \"https://example.com:99999\"", full, example),
         ("homepage = \"https://my site.com\"", full, example),
         ("homepage = \"my site\"", full, example),
         (
