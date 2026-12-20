@@ -51,6 +51,24 @@ Yes. You can [show it in a frame](embed.md), link to it, or give it an address o
 
 It should, but we have only tested it with GitHub. Cloudflare supports [gitlab.com](https://developers.cloudflare.com/workers/ci-cd/builds/git-integration/gitlab-integration/), but not a GitLab server of your own. One thing is different: GitHub can suggest [updates](updates.md) by itself, and on GitLab you change the version yourself or set up Renovate.
 
+## Is it safe?
+
+It's built so that your shop never handles card details, and so that customers can't change prices:
+
+1. The cart is stored in the customer's browser and holds only the folder names of the products, such as `blue-mug`, and quantities.
+2. At checkout, the browser sends the cart and the chosen country to a small program on Cloudflare, the Worker. It takes the prices from your shop's files, so changing a price in the browser has no effect.
+3. The Worker asks Stripe for a payment page and sends the customer there. They enter their card and address on Stripe's page, and your shop never sees them.
+
+**Your Stripe key** is stored in Cloudflare as an [encrypted secret](https://developers.cloudflare.com/workers/configuration/secrets/). Cloudflare doesn't show it again after you save it. It isn't in your repo or on your pages. Only the Worker uses it, and sends it only to Stripe. We never receive it.
+
+Some of it depends on you:
+
+- Never put the key [in a file in your repo](checkout.md#keep-it-secret).
+- Turn on two-factor authentication for Stripe, Cloudflare and GitHub or GitLab. Anyone who can change your repo or your Worker can change your shop, and could get the key.
+- A [restricted key](checkout.md#your-stripe-key) limits what someone could do with it.
+
+The [source code](https://github.com/humanesky/microshopic) is open, so anyone can check this. Nobody independent has audited its security.
+
 ## Is it ready for a real shop?
 
 Yes, at your own risk. You can use it with a live Stripe key and take real payments, but Microshopic is in early development, and we take no responsibility for problems or losses. The [MIT license](https://github.com/humanesky/microshopic/blob/main/LICENSE) says the same: it comes without any warranty.

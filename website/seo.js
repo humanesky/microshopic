@@ -58,6 +58,6 @@ export const SEO = {
   faq: {
     title: "Compared with Shopify and WooCommerce, costs and limits",
     description:
-      "Microshopic is for very small shops and has no stock count. How it compares with Shopify and WooCommerce, what it costs, and what you can sell.",
+      "Microshopic is for very small shops and has no stock count. How it compares with Shopify and WooCommerce, what it costs, and how safe it is.",
   },
 };
