@@ -36,6 +36,7 @@ export default function TryIt() {
           autoComplete="off"
           autoCapitalize="off"
           aria-describedby="product-result"
+          aria-invalid={Boolean(problem)}
         />
         <div id="product-result" className={styles.result} data-problem={Boolean(problem)} aria-live="polite">
           {problem ? (

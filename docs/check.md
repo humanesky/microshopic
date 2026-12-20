@@ -8,7 +8,7 @@ products/blue-mug/product.md, line 3
   Write it like this: price = "24.00"
 ```
 
-Every problem is listed at once, so you can fix them all in one go.
+The check doesn't stop at the first problem, so you can usually fix everything in one go. Sometimes a fix makes it possible to check more, and another problem shows up.
 
 ## Where to find the errors
 

@@ -10,6 +10,6 @@ Payments, receipts, refunds and the list of orders are all in your Stripe accoun
 
 The checkout needs a Stripe key, stored in Cloudflare as a secret named `STRIPE_SECRET_KEY`. Use a [sandbox](https://docs.stripe.com/sandboxes) key for now. It starts with `sk_test_` or `rk_test_`.
 
-To add or change it, open your Worker in Cloudflare, then **Settings > Variables and Secrets**.
+To add or change it, open your Worker in Cloudflare, then **Settings > Variables and Secrets**. Select **Deploy** at the end, or the shop keeps using the old key.
 
 Never put the key in a file in your repo. If that happens, replace the key in Stripe. Deleting the file isn't enough, because the repo keeps its history.
