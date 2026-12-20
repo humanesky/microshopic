@@ -17,7 +17,7 @@ fn reads_a_shop() {
 #[test]
 fn reports_every_problem_and_keeps_a_valid_currency() {
     let invalid = parse_shop(&format!(
-        "name = Mug shop\ncurrency = \"EUR\"\nlogo = \"x\"\n{SHIPPING}"
+        "name = Mug shop\ncurrency = \"EUR\"\nslogan = \"x\"\n{SHIPPING}"
     ))
     .unwrap_err();
     assert_eq!(invalid.currency, Currency::from_code("EUR"));
@@ -36,8 +36,8 @@ fn reports_every_problem_and_keeps_a_valid_currency() {
             ),
             (
                 3,
-                "There is no setting called \"logo\"",
-                "Remove this line. The settings are: name, currency, tax, theme"
+                "There is no setting called \"slogan\"",
+                "Remove this line. The settings are: name, currency, tax, theme, show-shop-name"
             ),
         ]
     );
@@ -118,7 +118,7 @@ fn explains_broken_tax() {
         (
             "taxes = \"added\"",
             "There is no setting called \"taxes\"",
-            "Remove this line. The settings are: name, currency, tax, theme",
+            "Remove this line. The settings are: name, currency, tax, theme, show-shop-name",
         ),
         (
             "taxs = \"added\"",
@@ -354,5 +354,63 @@ fn explains_broken_themes() {
         let problem = &invalid.problems[0];
         assert_eq!((problem.line, problem.help.as_str()), (3, help), "{value}");
         assert_eq!(invalid.theme, None);
+    }
+}
+
+#[test]
+fn the_name_can_be_hidden() {
+    let source = |line: &str| format!("name = \"Shop\"\ncurrency = \"USD\"\n{line}\n{SHIPPING}");
+    for (line, hidden_at) in [
+        ("", None),
+        ("show-shop-name = true", None),
+        ("show-shop-name = false # only the logo", Some(3)),
+    ] {
+        let shop = parse_shop(&source(line)).unwrap();
+        assert_eq!(shop.name_hidden_at, hidden_at, "{line}");
+    }
+
+    let kind = "The show-shop-name setting must be true or false without quotes";
+    let is_false = "Write it like this: show-shop-name = false";
+    for (line, message, help) in [
+        ("show-shop-name = \"false\"", kind, is_false),
+        ("show-shop-name = no", kind, is_false),
+        ("show-shop-name = False", kind, is_false),
+        (
+            "show-shop-name = \"yes\"",
+            kind,
+            "Write it like this: show-shop-name = true",
+        ),
+        (
+            "show-shop-name = maybe",
+            kind,
+            "Use true to show the name next to the logo, or false to show only the logo",
+        ),
+        (
+            "show-shop-name: false",
+            "There must be an = sign after \"show-shop-name\"",
+            is_false,
+        ),
+        (
+            "show_shop_name = false",
+            "There is no setting called \"show_shop_name\"",
+            "Did you mean \"show-shop-name\"?",
+        ),
+        (
+            "show-name = false",
+            "There is no setting called \"show-name\"",
+            "To show only the logo, write show-shop-name = false",
+        ),
+        (
+            "logo = \"logo.png\"",
+            "There is no setting called \"logo\"",
+            "Remove this line. Upload the logo as logo.png, next to shop.toml, and it's shown by itself",
+        ),
+    ] {
+        let problems = parse_shop(&source(line)).unwrap_err().problems;
+        let found: Vec<(usize, &str, &str)> = problems
+            .iter()
+            .map(|p| (p.line, p.message.as_str(), p.help.as_str()))
+            .collect();
+        assert_eq!(found, [(3, message, help)], "{line}");
     }
 }

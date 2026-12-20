@@ -2,7 +2,7 @@
 
 mod common;
 
-use std::fs;
+use std::{fs, io::Cursor};
 
 use common::{PRODUCT, SHOP, TestShop, jpeg, picture, result};
 use image::{GenericImageView, ImageFormat, Rgba, RgbaImage};
@@ -414,4 +414,71 @@ fn the_style_uses_only_settings_that_themes_have() {
         .collect();
     set.sort_unstable();
     assert_eq!(used, set);
+}
+
+#[test]
+fn shows_the_logo_before_the_name() {
+    let shop = TestShop::new("logo-build");
+    shop.build();
+    assert!(!shop.read("site/index.html").contains("<img"));
+    assert!(!shop.read("site/index.html").contains("has-logo"));
+
+    // Left half red, right half transparent, with white as its invisible color.
+    let pixels = RgbaImage::from_fn(1000, 400, |x, _| {
+        Rgba(if x < 500 {
+            [200, 0, 0, 255]
+        } else {
+            [255, 255, 255, 0]
+        })
+    });
+    let mut bytes = Cursor::new(Vec::new());
+    pixels.write_to(&mut bytes, ImageFormat::Png).unwrap();
+    shop.write("logo.png", bytes.into_inner());
+    shop.build();
+    for page in ["index", "cart", "mug", "about", "404", "thank-you"] {
+        let page = shop.read(&format!("site/{page}.html"));
+        let header = between(&page, "<header class=\"has-logo\">", "</header>");
+        assert_in_order(
+            header,
+            &[
+                "<img src=\"/_shop/",
+                "width=\"120\" height=\"48\" alt=\"\"",
+                "Mug shop",
+                "<nav>",
+            ],
+        );
+    }
+
+    let index = shop.read("site/index.html");
+    let url = between(&index, "<img src=\"", "\"");
+    let file = shop
+        .0
+        .join(".microshopic/site")
+        .join(url.trim_start_matches('/'));
+    let logo = image::open(file).unwrap().to_rgba8();
+    assert_eq!(logo.dimensions(), (360, 144));
+    assert_eq!(logo.get_pixel(10, 70).0, [200, 0, 0, 255]);
+    assert_eq!(logo.get_pixel(350, 70).0[3], 0);
+    // The invisible white doesn't make the edge lighter.
+    for pixel in logo.pixels().filter(|pixel| pixel.0[3] > 40) {
+        assert!(pixel.0[1] < 8, "{pixel:?}");
+    }
+
+    shop.write("shop.toml", format!("show-shop-name = false\n{SHOP}"));
+    shop.build();
+    for page in ["index", "mug"] {
+        let page = shop.read(&format!("site/{page}.html"));
+        let header = between(&page, "<header class=\"has-logo\">", "<nav>");
+        assert_eq!(header.matches("Mug shop").count(), 1);
+        assert_in_order(header, &["<img", "alt=\"Mug shop\""]);
+    }
+}
+
+#[test]
+fn a_small_logo_is_not_enlarged() {
+    let shop = TestShop::new("small-logo");
+    shop.write("logo.jpg", picture(20, 10, ImageFormat::Jpeg));
+    shop.build();
+    let index = shop.read("site/index.html");
+    assert!(index.contains("width=\"20\" height=\"10\""), "{index}");
 }

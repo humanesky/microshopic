@@ -182,8 +182,8 @@ impl Fields for ProductFields {
         (key == "status").then(|| format!("Use one of: {}", STATUSES.join(", ")))
     }
 
-    fn is_text(key: &str) -> bool {
-        key != "order"
+    fn unquoted(key: &str) -> Option<&'static str> {
+        (key == "order").then_some("a whole number")
     }
 
     fn hint(key: &str) -> Option<&'static str> {

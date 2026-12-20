@@ -7,6 +7,10 @@ use crate::{
     suggest::closest,
 };
 
+/// The setting for showing the name next to the logo.
+const SHOW_NAME: &str = "show-shop-name";
+const TRUE_OR_FALSE: &str = "true or false";
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Shop {
     pub name: String,
@@ -14,6 +18,8 @@ pub struct Shop {
     pub tax: Tax,
     pub shipping: Shipping,
     pub theme: Option<ThemeSetting>,
+    /// The line in `shop.toml` that hides the name, so that only the logo is shown.
+    pub name_hidden_at: Option<usize>,
 }
 
 /// The theme that a shop asks for.
@@ -52,6 +58,8 @@ pub struct InvalidShop {
     pub currency: Option<Currency>,
     /// The theme, if that part is fine, so it can still be checked.
     pub theme: Option<ThemeSetting>,
+    /// The line that hides the name, if that part is fine.
+    pub name_hidden_at: Option<usize>,
     pub problems: Vec<Problem>,
 }
 
@@ -63,6 +71,7 @@ pub fn parse_shop(source: &str) -> Result<Shop, InvalidShop> {
         currency: None,
         tax: Tax::default(),
         theme: None,
+        show_name: true,
     });
     // The line that says [shipping], and the lines below it.
     let mut header = None;
@@ -95,13 +104,16 @@ pub fn parse_shop(source: &str) -> Result<Shop, InvalidShop> {
     reader.require("currency", 1);
 
     let theme_line = reader.line_of("theme");
+    let show_name_line = reader.line_of(SHOW_NAME);
     let mut problems = reader.problems;
     let ShopFields {
         name,
         currency,
         tax,
         theme,
+        show_name,
     } = reader.fields;
+    let name_hidden_at = show_name_line.filter(|_| !show_name);
     let theme = theme
         .zip(theme_line)
         .map(|(name, line)| ThemeSetting { name, line });
@@ -129,12 +141,14 @@ pub fn parse_shop(source: &str) -> Result<Shop, InvalidShop> {
             tax,
             shipping,
             theme,
+            name_hidden_at,
         }),
         _ => {
             problems.sort_by_key(|problem| problem.line);
             Err(InvalidShop {
                 currency,
                 theme,
+                name_hidden_at,
                 problems,
             })
         }
@@ -192,13 +206,21 @@ struct ShopFields {
     currency: Option<Currency>,
     tax: Tax,
     theme: Option<String>,
+    show_name: bool,
 }
 
 impl Fields for ShopFields {
-    const KEYS: &'static [&'static str] = &["name", "currency", "tax", "theme"];
+    const KEYS: &'static [&'static str] = &["name", "currency", "tax", "theme", SHOW_NAME];
     const NOT_A_SETTING: &'static str = "Remove it, or start it with # to keep it as a note";
 
     fn set(&mut self, key: &str, value: &Value) -> Result<(), String> {
+        if key == SHOW_NAME {
+            let label = Self::label(key);
+            self.show_name = value
+                .as_bool()
+                .ok_or_else(|| format!("The {label} must be {TRUE_OR_FALSE} without quotes"))?;
+            return Ok(());
+        }
         let text = as_text(key, value)?;
         match key {
             "name" => self.name = Some(text.to_owned()),
@@ -223,11 +245,28 @@ impl Fields for ShopFields {
         Ok(())
     }
 
+    fn guess(key: &str) -> Option<&'static str> {
+        closest(&key.replace('_', "-"), Self::KEYS)
+    }
+
+    fn label(key: &str) -> String {
+        if key == SHOW_NAME {
+            format!("{key} setting")
+        } else {
+            key.to_owned()
+        }
+    }
+
+    fn unquoted(key: &str) -> Option<&'static str> {
+        (key == SHOW_NAME).then_some(TRUE_OR_FALSE)
+    }
+
     fn forget(&mut self, key: &str) {
         match key {
             "name" => self.name = None,
             "tax" => self.tax = Tax::default(),
             "theme" => self.theme = None,
+            SHOW_NAME => self.show_name = true,
             _ => self.currency = None,
         }
     }
@@ -247,6 +286,13 @@ impl Fields for ShopFields {
         if key == "theme" {
             return theme_name(text).map(|name| quote(&name));
         }
+        if key == SHOW_NAME {
+            return match text.to_lowercase().as_str() {
+                "true" | "yes" | "on" | "1" => Some("true".to_owned()),
+                "false" | "no" | "off" | "0" => Some("false".to_owned()),
+                _ => None,
+            };
+        }
         // "$" and "¥" are missing, because several currencies use them.
         let code = match text.to_lowercase().as_str() {
             "€" | "euro" | "euros" => "EUR",
@@ -261,6 +307,7 @@ impl Fields for ShopFields {
             "name" => "name = \"My shop\"",
             "tax" => "tax = \"included\"",
             "theme" => "theme = \"paper\"",
+            SHOW_NAME => "show-shop-name = false",
             _ => "currency = \"USD\"",
         }
         .to_owned()
@@ -269,6 +316,9 @@ impl Fields for ShopFields {
     fn options(&self, key: &str) -> Option<String> {
         let options = match key {
             "currency" => "Use a three-letter code in quotes, such as \"USD\", \"EUR\" or \"JPY\"",
+            SHOW_NAME => {
+                "Use true to show the name next to the logo, or false to show only the logo"
+            }
             "tax" => {
                 "Use \"included\" if your prices already have tax in them, or \"added\" if Stripe \
                  should add it at checkout"
@@ -281,6 +331,12 @@ impl Fields for ShopFields {
     fn hint(key: &str) -> Option<&'static str> {
         Some(match key {
             "title" => "Use \"name\" for the shop's name",
+            "logo" | "image" | "picture" => {
+                "Remove this line. Upload the logo as logo.png, next to shop.toml, and it's shown \
+                 by itself"
+            }
+            "show-name" | "show_name" | "hide-name" | "hide_name" | "hide-shop-name"
+            | "hide_shop_name" => "To show only the logo, write show-shop-name = false",
             "vat" | "gst" | "sales_tax" => {
                 "Use \"tax\" to say if your prices have tax in them, for example tax = \"included\""
             }

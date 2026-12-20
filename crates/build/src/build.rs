@@ -39,6 +39,14 @@ pub struct Size {
     pub url: String,
 }
 
+/// The logo on the website.
+pub struct LogoImage {
+    /// The size to show it at.
+    pub width: u32,
+    pub height: u32,
+    pub url: String,
+}
+
 /// A product that has a page.
 pub struct ListedProduct {
     pub checked: CheckedProduct,
@@ -92,8 +100,12 @@ pub fn build(folder: &Path, shop: CheckedShop) -> io::Result<usize> {
     let page_images = page_images
         .map(|path| output.add_image(&page_folder, path))
         .collect::<io::Result<Vec<Image>>>()?;
+    let logo = shop.logo.as_deref();
+    let logo = logo.map(|name| output.add_logo(&folder.join(name)));
+    let logo = logo.transpose()?;
     let page = pages::Context {
         shop: &shop.shop,
+        logo: logo.as_ref(),
         style: &style,
         fonts: &shop.theme.fonts,
         cart_script: &cart_script,
@@ -205,12 +217,19 @@ impl Output {
         Ok(url)
     }
 
+    fn add_logo(&self, file: &Path) -> io::Result<LogoImage> {
+        let picture = Picture::open(file)?.map_err(|_| not_converted(file))?;
+        let logo = picture.into_logo().map_err(|_| not_converted(file))?;
+        Ok(LogoImage {
+            width: logo.width,
+            height: logo.height,
+            url: self.add_asset(&logo.bytes, "png")?,
+        })
+    }
+
     fn add_image(&self, product: &Path, path: &str) -> io::Result<Image> {
         let file = product.join(path);
-        let failed = || {
-            let error = io::Error::other("this picture can't be converted");
-            files::at(&file, &error)
-        };
+        let failed = || not_converted(&file);
         let picture = Picture::open(&file)?.map_err(|_| failed())?;
         let jpegs = picture.to_jpegs().map_err(|_| failed())?;
         let sizes = jpegs.into_iter().map(|jpeg| {
@@ -225,6 +244,10 @@ impl Output {
             sizes: sizes.collect::<io::Result<_>>()?,
         })
     }
+}
+
+fn not_converted(file: &Path) -> io::Error {
+    files::at(file, &io::Error::other("this picture can't be converted"))
 }
 
 #[cfg(test)]
