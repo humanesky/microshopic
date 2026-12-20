@@ -1,0 +1,7 @@
+# Copies for AI assistants. Search engines should show the pages instead.
+/docs/*.md
+  Content-Type: text/markdown; charset=utf-8
+  X-Robots-Tag: noindex
+/llms*
+  Content-Type: text/plain; charset=utf-8
+  X-Robots-Tag: noindex

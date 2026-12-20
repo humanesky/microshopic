@@ -19,5 +19,5 @@ The repo says what is for sale, and Stripe records what sold. Products are not s
 Microshopic is for simple listings with pictures and a checkout. These limits are deliberate:
 
 - **Up to 20 products.**
-- **No stock count, customer accounts, database or admin page.** To mark a one-off item as sold, you change its file.
+- **No stock count, customer accounts, database or admin page.** A purchase doesn't change the shop, so it isn't made for one-off items. When a product runs out, you mark it as sold in its file.
 - **Themes change style only.** The layout is always the same.

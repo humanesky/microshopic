@@ -4,14 +4,14 @@ A tiny open-source shop for Cloudflare. Products live in the repo, a small Rust 
 
 **Website and documentation: [microshopic.com](https://microshopic.com)**. Try the [demo shop](https://demo.microshopic.com).
 
-> **Status: early development.** Building a shop, the cart and checkout work. Checkout is tested in Stripe's test mode, but not yet with real payments.
+> **Status: early development.** Building a shop, the cart and checkout work. Checkout is tested in Stripe's test mode, but not yet with real payments. You can sell with a live Stripe key, but at your own risk: we take no responsibility for problems or losses.
 
 ## Scope
 
 Microshopic is for simple listings with pictures and a checkout.
 
 - **Max 20 products.** The build fails above that.
-- **No inventory, accounts, database or admin UI.** To mark a one-off item as sold, you commit the change.
+- **No inventory, accounts, database or admin UI.** A purchase doesn't change the shop, so it isn't made for one-off items. When a product runs out, you mark it as sold in its file.
 - **Stripe Checkout** handles payment, tax, shipping, receipts and sales records.
 - **Themes change style only.** Layout and HTML structure are fixed.
 
@@ -45,6 +45,7 @@ New shops can choose from three looks, or make their own:
 - Selling: [cart and checkout](https://microshopic.com/docs/checkout), [tax](https://microshopic.com/docs/tax)
 - Running it: [your own domain](https://microshopic.com/docs/domain), [updates](https://microshopic.com/docs/updates), [finding mistakes](https://microshopic.com/docs/check)
 - [How it works](https://microshopic.com/docs/how-it-works)
+- [Questions and answers](https://microshopic.com/docs/faq): costs, what you can sell, and how it compares
 
 ## Development
 

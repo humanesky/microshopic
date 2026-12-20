@@ -1,6 +1,6 @@
 # Find and fix mistakes
 
-A mistake in a file never breaks your live shop. The build stops, the shop stays as it was, and the error names the file and the line, and explains how to fix it:
+If a file isn't written correctly, the build stops and your live shop stays as it was. The error names the file and the line, and explains how to fix it:
 
 ```text
 products/blue-mug/product.md, line 3
@@ -9,6 +9,8 @@ products/blue-mug/product.md, line 3
 ```
 
 The check doesn't stop at the first problem, so you can usually fix everything in one go. Sometimes a fix makes it possible to check more, and another problem shows up.
+
+The check can't notice a typo or a wrong price that's written correctly. These go live, so look at your shop after each change.
 
 ## Where to find the errors
 

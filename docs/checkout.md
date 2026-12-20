@@ -2,7 +2,7 @@
 
 Customers can order up to 10 of each product. The cart is stored in their browser until they pay on Stripe's page. The checkout takes every name and price from your shop's files, never from the customer.
 
-Stock isn't counted: two customers can buy the same one-off item before you mark it as sold. Refund one of them in Stripe.
+Stock isn't counted, and a purchase doesn't change the shop. A product stays for sale until you [mark it as sold](products.md#sold-and-hidden-products), so Microshopic isn't made for one-off items. If someone buys a product that has run out, refund them in Stripe.
 
 Payments, receipts, refunds and the list of orders are all in your Stripe account. Microshopic keeps no records of its own.
 
