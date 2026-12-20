@@ -1,5 +1,5 @@
 {
-  "$description": "A start for your own theme. Guide: https://github.com/humanesky/microshopic/blob/main/docs/themes.md",
+  "$description": "A start for your own theme. Guide: https://microshopic.com/docs/themes",
   "$extensions": {
     "microshopic": {
       "importFonts": [

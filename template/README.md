@@ -1,6 +1,6 @@
 # My shop
 
-This repo is your shop. Edit the files here, and the shop follows. It runs on [Microshopic](https://github.com/humanesky/microshopic) and Cloudflare, with payments through Stripe Checkout.
+This repo is your shop. Edit the files here, and the shop follows. It runs on [Microshopic](https://microshopic.com) and Cloudflare, with payments through Stripe Checkout.
 
 > **Microshopic is in early development.** Checkout is tested in Stripe's test mode, but not yet with real payments. Before you open your shop, place an order yourself and check that it arrives in Stripe.
 
@@ -12,7 +12,7 @@ You can edit everything on your git platform's website. If Cloudflare is connect
 |---|---|
 | Change the shop's name, currency, tax or shipping prices | Edit `shop.toml` |
 | Change the look | Set `theme` in `shop.toml` to `"default"`, `"paper"` or `"night"`. These are files in `themes/`, and you can change them. All except `default` load fonts from Google, which then sees your customers' IP addresses |
-| Make your own theme | Edit `themes/_custom.tokens.json` and set `theme = "_custom"` in `shop.toml`. The [theme guide](https://github.com/humanesky/microshopic/blob/main/docs/themes.md) explains the settings |
+| Make your own theme | Edit `themes/_custom.tokens.json` and set `theme = "_custom"` in `shop.toml`. The [theme guide](https://microshopic.com/docs/themes) explains the settings |
 | Change a product | Edit its `product.md` in `products/` |
 | Add a product | Add a folder to `products/` with a `product.md` file. The folder name becomes the product's address. |
 | Add pictures | Upload JPEG or PNG files to the product's folder. `main.png` or `main.jpg` is shown first. |
@@ -37,7 +37,7 @@ price = "24.00"
 Hand-thrown stoneware, 350 ml.
 ```
 
-The [product file guide](https://github.com/humanesky/microshopic/blob/main/docs/products.md) lists all the settings.
+The [product file guide](https://microshopic.com/docs/products) lists all the settings.
 
 ## Use your own domain
 
@@ -45,7 +45,7 @@ In Cloudflare, open your Worker, then **Settings > Domains & Routes > Add > Cust
 
 ## Before you start selling
 
-- If you started with a Stripe test key, [change it to your live key](https://github.com/humanesky/microshopic/blob/main/docs/checkout.md#from-test-to-live). Until then, nobody can pay you.
+- If you started with a Stripe test key, [change it to your live key](https://microshopic.com/docs/checkout#from-test-to-live). Until then, nobody can pay you.
 - Replace the example texts in `pages/`. Every shop needs `about.md`, `privacy.md` and `terms.md`. What they have to say depends on where you sell.
 - Decide whether customers can pay in their own currency. Stripe can convert your prices on its payment page, at an exchange rate that includes a fee of 2-4%. You can turn this on or off in [Stripe's settings](https://dashboard.stripe.com/settings/adaptive-pricing).
 
