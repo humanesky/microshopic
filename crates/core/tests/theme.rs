@@ -50,18 +50,18 @@ fn assert_value(group: &str, name: &str, value: &str, message: &str, help: &str)
 
 #[test]
 fn themes_of_new_shops_set_everything_and_are_easy_to_read() {
-    for source in [CUSTOM, DEFAULT, NIGHT, PAPER] {
+    // The default has no web fonts, because it's also the look of shops that didn't choose one.
+    for (source, fonts) in [(CUSTOM, 2), (DEFAULT, 0), (NIGHT, 2), (PAPER, 2)] {
         let theme = theme(source);
         assert_eq!(theme.warnings, [], "{source}");
-        assert_eq!(theme.fonts, [], "{source}");
+        assert_eq!(theme.fonts.len(), fonts, "{source}");
         let settings = theme.css.matches("  --").count();
         assert_eq!(source.matches("\"$value\"").count(), settings, "{source}");
     }
 }
 
 #[test]
-fn a_custom_theme_starts_as_the_default_and_explains_every_setting() {
-    assert_eq!(theme(CUSTOM), theme(DEFAULT));
+fn the_start_for_a_custom_theme_explains_every_setting() {
     let settings = CUSTOM.lines().filter(|line| line.contains("\"$value\""));
     for line in settings {
         assert!(line.contains("\"$description\""), "{line}");

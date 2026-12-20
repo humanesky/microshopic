@@ -2,7 +2,16 @@
   "$description": "A start for your own theme. Guide: https://github.com/humanesky/microshopic/blob/main/docs/themes.md",
   "$extensions": {
     "microshopic": {
-      "importFonts": []
+      "importFonts": [
+        {
+          "name": "DM Serif Display",
+          "url": "https://fonts.googleapis.com/css2?family=DM+Serif+Display&display=swap"
+        },
+        {
+          "name": "DM Sans",
+          "url": "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;700&display=swap"
+        }
+      ]
     }
   },
   "color": {
@@ -18,9 +27,9 @@
     "button-text": { "$value": "#ffffff", "$description": "Text on buttons" }
   },
   "font": {
-    "body": { "$type": "fontFamily", "$value": ["system-ui", "sans-serif"], "$description": "All text. The first font that the customer's device has is used" },
-    "heading": { "$type": "fontFamily", "$value": "{font.body}", "$description": "Headings and the shop's name. Now the same as all text" },
-    "heading-weight": { "$type": "fontWeight", "$value": 600, "$description": "How bold headings are. 400 is normal, 700 is bold" },
+    "body": { "$type": "fontFamily", "$value": ["DM Sans", "system-ui", "sans-serif"], "$description": "All text. The first name is the font. The others are used if it can't be loaded. Fonts from Google Fonts must also be in importFonts, at the top" },
+    "heading": { "$type": "fontFamily", "$value": ["DM Serif Display", "Georgia", "serif"], "$description": "Headings and the shop's name. Use \"{font.body}\" to make it the same as all text" },
+    "heading-weight": { "$type": "fontWeight", "$value": 400, "$description": "How bold headings are. 400 is normal, 700 is bold. The address in importFonts must include this weight" },
     "line-height": { "$type": "number", "$value": 1.6, "$description": "Space between lines of text, from 1 to 3" }
   },
   "space": {

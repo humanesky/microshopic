@@ -12,9 +12,10 @@ const FOLDER: &str = "themes";
 const ENDING: &str = ".tokens.json";
 /// The theme of a shop that doesn't choose one. It works even if the shop has no file for it.
 const DEFAULT: &str = "default";
-/// Version 0.3 had these built in. Now they come with the template.
+/// Version 0.3 had these built in. These are the files from then, so the look stays.
 const FORMERLY_BUILT_IN: [&str; 2] = ["night", "paper"];
-const TEMPLATE: &str = "https://github.com/humanesky/microshopic/blob/main/template/themes";
+const FORMER_FOLDER: &str =
+    "https://github.com/humanesky/microshopic/blob/v0.3.0/crates/core/themes";
 
 /// Returns the theme that the shop uses, if it's fine.
 pub fn check_theme(
@@ -105,7 +106,7 @@ fn help_find(name: &str, own: &[String]) -> String {
     }
     if FORMERLY_BUILT_IN.contains(&name) {
         return format!(
-            "This theme is no longer built in. Copy {TEMPLATE}/{name}{ENDING} to {FOLDER}/{name}{ENDING}"
+            "This theme is no longer built in. Copy {FORMER_FOLDER}/{name}{ENDING} to {FOLDER}/{name}{ENDING}"
         );
     }
     let own = own.iter().filter_map(|file| file.strip_suffix(ENDING));

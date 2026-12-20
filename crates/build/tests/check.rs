@@ -474,7 +474,7 @@ fn finds_themes() {
         "shop.toml, line 1",
         "There is no theme called \"paper\"",
         "This theme is no longer built in. Copy \
-         https://github.com/humanesky/microshopic/blob/main/template/themes/paper.tokens.json \
+         https://github.com/humanesky/microshopic/blob/v0.3.0/crates/core/themes/paper.tokens.json \
          to themes/paper.tokens.json",
     ]]);
 

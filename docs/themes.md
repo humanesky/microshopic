@@ -16,10 +16,10 @@ New shops start with these:
 
 | Name | Look |
 |---|---|
-| `default` | Plain white, with black buttons. Used if there is no `theme` line |
-| `paper` | Warm paper, serif letters, square corners |
-| `night` | Dark, with amber buttons and round corners |
-| `_custom` | A start for your own theme. Looks like `default` until you change it |
+| `default` | Plain white, with black buttons and no web fonts. Used if there is no `theme` line |
+| `paper` | Warm paper, serif letters, square corners. Uses the Google fonts Young Serif and Newsreader |
+| `night` | Dark, with amber buttons and round corners. Uses the Google fonts Bricolage Grotesque and Figtree |
+| `_custom` | A start for your own theme. Has the colors of `default`, and the Google fonts DM Serif Display and DM Sans as an example |
 
 They are yours to change, and updates of Microshopic leave them as they are. If your shop doesn't have one of these files, copy it from the [template](../template/themes).
 
