@@ -20,6 +20,12 @@ You can edit everything on your git platform's website. If Cloudflare is connect
 | Change a page, such as About | Edit its file in `pages/` |
 | Add a page | Add a file such as `shipping_and_returns.md` to `pages/`. The menu shows it as "Shipping and returns". |
 
+These are the themes:
+
+| `"default"` | `"paper"` | `"night"` |
+|---|---|---|
+| ![A white shop page with black text](https://raw.githubusercontent.com/humanesky/microshopic/main/docs/images/theme-default.png) | ![A cream shop page with serif letters](https://raw.githubusercontent.com/humanesky/microshopic/main/docs/images/theme-paper.png) | ![A dark shop page with light text](https://raw.githubusercontent.com/humanesky/microshopic/main/docs/images/theme-night.png) |
+
 A product file looks like this:
 
 ```markdown
@@ -32,6 +38,10 @@ Hand-thrown stoneware, 350 ml.
 ```
 
 The [product file guide](https://github.com/humanesky/microshopic#product-files) lists all the settings.
+
+## Use your own domain
+
+In Cloudflare, open your Worker, then **Settings > Domains & Routes > Add > Custom Domain**, and enter an address such as `shop.example.com`. The domain has to be [active in the same Cloudflare account](https://developers.cloudflare.com/dns/zone-setups/). Cloudflare then sets up the DNS record and the certificate. Nothing in this repo has to change, and the `workers.dev` address keeps working too.
 
 ## Before you start selling
 

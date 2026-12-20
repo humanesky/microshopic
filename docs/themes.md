@@ -21,6 +21,10 @@ New shops start with these:
 | `night` | Dark, with amber buttons and round corners. Uses the Google fonts Bricolage Grotesque and Figtree |
 | `_custom` | A start for your own theme. Has the colors of `default`, and the Google fonts DM Serif Display and DM Sans as an example |
 
+| `"default"` | `"paper"` | `"night"` |
+|---|---|---|
+| ![A white shop page with black text](images/theme-default.png) | ![A cream shop page with serif letters](images/theme-paper.png) | ![A dark shop page with light text](images/theme-night.png) |
+
 They are yours to change, and updates of Microshopic leave them as they are. If your shop doesn't have one of these files, copy it from the [template](../template/themes).
 
 ## Make your own
