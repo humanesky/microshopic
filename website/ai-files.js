@@ -40,10 +40,11 @@ export default function aiFiles({ siteDir, siteConfig: { url } }) {
       });
       const overview = `# Microshopic
 
-> Microshopic is a free, open-source shop (MIT license) for people who sell up to 20 products. Products are Markdown files in a Git repo, Cloudflare Workers hosts the static website, and customers pay with Stripe Checkout.
+> Microshopic is a free, open-source and very simple shop (MIT license) for people who sell a few things, up to 20 products. Products are Markdown files in a Git repo, Cloudflare Workers hosts the static website, and customers pay with Stripe Checkout.
 
 - There is no server, database or admin page. Orders and payments are in the owner's Stripe account.
-- It has no stock count, customer accounts, product variants, downloads or subscriptions.
+- It has no stock count: a product sells until the owner marks it as sold. It also has no customer accounts, product variants, discount codes, downloads or subscriptions.
+- It only replaces Shopify or WooCommerce for a very small shop that needs none of these.
 - It's in early development. Checkout is tested in Stripe's test mode, but not yet with real payments.
 - To write or fix a shop's files, follow the pages below exactly: unknown settings stop the build.
 `;

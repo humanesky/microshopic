@@ -2,7 +2,7 @@
 
 ## What is Microshopic?
 
-Microshopic is an open-source shop for people who sell up to 20 products. Each product is a text file with pictures next to it, in a Git repo of your own. Cloudflare hosts the website, and customers pay on Stripe's page. There is no server, database or admin page to look after.
+Microshopic is a very simple open-source shop for people who sell a few things, up to 20 products. Each product is a text file with pictures next to it, in a Git repo of your own. Cloudflare hosts the website, and customers pay on Stripe's page. There is no server, database or admin page to look after, and no stock count.
 
 ## What does a shop cost?
 
@@ -12,18 +12,24 @@ Microshopic is free, with the MIT license, and takes no share of your sales. The
 - **Payments:** Stripe charges a [fee for each payment](https://stripe.com/pricing). It depends on your country and the card. [Stripe Tax](tax.md) costs extra, if you use it.
 - **Your own domain**, if you want one. The free `workers.dev` address works too.
 
-## Is it an alternative to Shopify?
+## Is it an alternative to Shopify or WooCommerce?
 
-For a few products, yes. For a growing business, probably not. Microshopic has no monthly fee, and the whole shop is files that you own. In return, it leaves out much of what a hosted shop does:
+Only for a very small shop. Microshopic is much simpler than both, on purpose. The main difference is that it has **no stock count**: it doesn't know how many of a product you have left, and keeps selling until you mark the product as sold.
 
-| | Microshopic | Hosted shop, such as Shopify |
-|---|---|---|
-| Monthly fee | None | Usually yes |
-| Products | Up to 20 | Many |
-| How you edit it | Text files, for example on GitHub's website | Admin page |
-| Stock count and customer accounts | No | Usually yes |
-| Orders | In your Stripe account | In the shop's admin page |
-| Where the shop's files are | In your own Git repo | With the provider |
+| | Microshopic | Shopify | WooCommerce |
+|---|---|---|---|
+| What it is | Files in a Git repo | Hosted service | Plugin for a WordPress site |
+| Stock count | No | Yes | Yes |
+| Products | Up to 20 | Many | Many |
+| Sizes and colors of one product | No | Yes | Yes |
+| Customer accounts | No | Yes | Yes |
+| Discount codes | No | Yes | Yes |
+| Where you edit it | Text files, for example on GitHub's website | Admin page | WordPress admin page |
+| Where you see orders | Stripe | Admin page | WordPress admin page |
+| Software | Free, open source | Monthly fee | Free, open source |
+| Hosting | Cloudflare's free plan is usually enough | Included | You need hosting for WordPress |
+
+Choose Microshopic if you sell a handful of things, such as your own pottery or prints, and want nothing to look after. If you need anything else from the table, use one of the others.
 
 ## Do I need to know how to code?
 

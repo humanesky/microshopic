@@ -11,7 +11,7 @@ const DEPLOY =
   "https://deploy.workers.cloudflare.com/?url=https://github.com/humanesky/microshopic/tree/main/template";
 
 const DESCRIPTION =
-  "Microshopic is a free, open-source shop for up to 20 products. Your products are text files in a Git repo, Cloudflare hosts the shop, and Stripe takes the payments.";
+  "Microshopic is a free, open-source and very simple shop for up to 20 products, without a stock count. Your products are text files in a Git repo, Cloudflare hosts the shop, and Stripe takes the payments.";
 
 // Describes Microshopic to search engines, with facts that are also on the page.
 const STRUCTURED_DATA = {
@@ -53,8 +53,9 @@ export default function Home() {
             <h1>A whole shop in one small folder</h1>
             <div>
               <p>
-                Microshopic is a free, open-source shop for up to 20 products. Each product is a text file with pictures
-                next to it. Cloudflare hosts the shop, and Stripe takes the payments.
+                Microshopic is a free, open-source shop for selling a few things, and as simple as it gets: up to 20
+                products, no stock count. Each product is a text file with pictures next to it. Cloudflare hosts the
+                shop, and Stripe takes the payments.
               </p>
               <p className={styles.actions}>
                 <Link className={styles.deploy} to={DEPLOY}>Deploy to Cloudflare</Link>
@@ -110,8 +111,8 @@ export default function Home() {
               <li>More than 20 products</li>
             </ul>
             <p>
-              The <Link to="/docs/faq">questions and answers</Link> explain what a shop costs, and how it compares with
-              a hosted shop such as Shopify.
+              The <Link to="/docs/faq">questions and answers</Link> explain what a shop costs, and when you should use
+              Shopify or WooCommerce instead.
             </p>
           </div>
         </section>

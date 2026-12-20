@@ -56,8 +56,8 @@ export const SEO = {
       "How Microshopic turns Markdown files into a static shop, takes prices from the repo at checkout, and leaves orders and payments to Stripe.",
   },
   faq: {
-    title: "Questions: costs, Shopify and what you can sell",
+    title: "Compared with Shopify and WooCommerce, costs and limits",
     description:
-      "What a Microshopic shop costs, how it compares with a hosted shop such as Shopify, what you can sell with it, and whether you need to code.",
+      "Microshopic is for very small shops and has no stock count. How it compares with Shopify and WooCommerce, what it costs, and what you can sell.",
   },
 };
