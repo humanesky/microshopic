@@ -35,9 +35,19 @@ You don't need to fork this repo to run a shop. Your shop is its own small repo,
 
 **To install**, use the "Deploy to Cloudflare" button above. You need a Cloudflare account, a GitHub or GitLab account, and a [Stripe sandbox](https://docs.stripe.com/sandboxes) key.
 
-1. Choose a name for your shop's repo and make the repo private.
+1. Choose a name for your shop's repo and make the repo private. The project name becomes the start of your shop's free `workers.dev` address.
 2. Enter your Stripe key and deploy.
 3. Edit the products, pages and `shop.toml` in your new repo. Each change on the `main` branch goes live by itself, usually within a minute. If the build finds a problem, such as a missing quote mark, your live shop stays as it was, and the build log in Cloudflare explains how to fix it. It can't notice a price that's wrong but written correctly.
+
+**To use your own domain**, deploy first. In Cloudflare, open your Worker, then **Settings > Domains & Routes > Add > Custom Domain**, and enter an address such as `shop.example.com`. The domain has to be [active in the same Cloudflare account](https://developers.cloudflare.com/dns/zone-setups/). Cloudflare then sets up the DNS record and the certificate. Nothing in your repo has to change, and the `workers.dev` address keeps working too.
+
+**To change the look**, set `theme` in `shop.toml`. New shops use `"default"`:
+
+| `"default"` | `"paper"` | `"night"` |
+|---|---|---|
+| ![A white shop page with black text](docs/images/theme-default.png) | ![A cream shop page with serif letters](docs/images/theme-paper.png) | ![A dark shop page with light text](docs/images/theme-night.png) |
+
+[Themes](#themes) explains how to make your own.
 
 You can also copy the `template` folder yourself and deploy it with Wrangler from anywhere. The [demo shop](https://github.com/humanesky/microshopic-demo) shows a shop with more products.
 
