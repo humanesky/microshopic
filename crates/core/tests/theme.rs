@@ -1,6 +1,11 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)] // Clippy only exempts #[test] functions.
 
-use microshopic_core::{BUILT_IN_THEMES, Problem, Theme, parse_theme};
+use microshopic_core::{Problem, Theme, parse_theme};
+
+const CUSTOM: &str = include_str!("../../../template/themes/_custom.tokens.json");
+const DEFAULT: &str = include_str!("../../../template/themes/default.tokens.json");
+const NIGHT: &str = include_str!("../../../template/themes/night.tokens.json");
+const PAPER: &str = include_str!("../../../template/themes/paper.tokens.json");
 
 fn theme(source: &str) -> Theme {
     parse_theme(source).unwrap_or_else(|problems| panic!("{source}\n{problems:?}"))
@@ -44,12 +49,22 @@ fn assert_value(group: &str, name: &str, value: &str, message: &str, help: &str)
 }
 
 #[test]
-fn built_in_themes_are_complete_and_easy_to_read() {
-    for (name, source) in BUILT_IN_THEMES {
+fn themes_of_new_shops_set_everything_and_are_easy_to_read() {
+    for source in [CUSTOM, DEFAULT, NIGHT, PAPER] {
         let theme = theme(source);
-        assert_eq!(theme.warnings, [], "{name}");
-        assert_eq!(theme.fonts, [], "{name}");
-        assert_eq!(theme.css.matches("  --").count(), 16, "{name}");
+        assert_eq!(theme.warnings, [], "{source}");
+        assert_eq!(theme.fonts, [], "{source}");
+        let settings = theme.css.matches("  --").count();
+        assert_eq!(source.matches("\"$value\"").count(), settings, "{source}");
+    }
+}
+
+#[test]
+fn a_custom_theme_starts_as_the_default_and_explains_every_setting() {
+    assert_eq!(theme(CUSTOM), theme(DEFAULT));
+    let settings = CUSTOM.lines().filter(|line| line.contains("\"$value\""));
+    for line in settings {
+        assert!(line.contains("\"$description\""), "{line}");
     }
 }
 
@@ -132,8 +147,7 @@ fn accepts_what_design_tools_add() {
 #[test]
 fn dark_themes_tell_the_browser() {
     assert!(theme("{}").css.contains("color-scheme: light;"));
-    let night = BUILT_IN_THEMES.iter().find(|(name, _)| *name == "night");
-    assert!(theme(night.unwrap().1).css.contains("color-scheme: dark;"));
+    assert!(theme(NIGHT).css.contains("color-scheme: dark;"));
 }
 
 #[test]

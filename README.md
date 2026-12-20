@@ -30,7 +30,7 @@ You don't need to fork this repo to run a shop. Your shop is its own small repo,
 
 | Your shop repo | The `microshopic` package |
 |---|---|
-| `shop.toml`, `products/`, `pages/` and your own themes | Build tool, page layout, Worker and built-in themes |
+| `shop.toml`, `products/`, `pages/` and `themes/` | Build tool, page layout and Worker |
 | `package.json` and `wrangler.jsonc`, which connect the two | Prebuilt, so you don't need Rust |
 
 **To install**, use the "Deploy to Cloudflare" button above. You need a Cloudflare account, a GitHub or GitLab account, and a [Stripe sandbox](https://docs.stripe.com/sandboxes) key.
@@ -176,13 +176,13 @@ Stripe Tax isn't available to businesses in [every country](https://docs.stripe.
 
 > Themes need version 0.3.0 or later of the `microshopic` package.
 
-`theme` in `shop.toml` changes the look of the shop. Built in are `"default"`, `"paper"` and `"night"`:
+`theme` in `shop.toml` chooses a file from the `themes` folder of your shop. New shops have `"default"`, `"paper"` and `"night"`:
 
 ```toml
 theme = "paper"
 ```
 
-You can also make your own: one file in the `themes` folder of your shop that sets colors, fonts, spacing and round corners. It follows the [Design Tokens](https://www.designtokens.org/) format, so AI assistants and design tools can write it. The [theme guide](docs/themes.md) lists all the settings and has a complete example.
+To make your own, start from `themes/_custom.tokens.json`. A theme is one file that sets colors, fonts, spacing and round corners. It follows the [Design Tokens](https://www.designtokens.org/) format, so AI assistants and design tools can write it. The [theme guide](docs/themes.md) lists all the settings and has a complete example.
 
 The build fails if something in a theme is wrong, and warns about colors that are hard to read.
 

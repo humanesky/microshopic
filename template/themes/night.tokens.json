@@ -12,6 +12,15 @@
     "button": { "$value": "{color.link}" },
     "button-text": { "$value": "#1b1608" }
   },
+  "font": {
+    "body": { "$type": "fontFamily", "$value": ["system-ui", "sans-serif"] },
+    "heading": { "$type": "fontFamily", "$value": "{font.body}" },
+    "heading-weight": { "$type": "fontWeight", "$value": 600 },
+    "line-height": { "$type": "number", "$value": 1.6 }
+  },
+  "space": {
+    "base": { "$type": "dimension", "$value": { "value": 1, "unit": "rem" } }
+  },
   "radius": {
     "$type": "dimension",
     "picture": { "$value": { "value": 12, "unit": "px" } },
