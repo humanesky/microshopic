@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="website/static/img/logotype-dark.svg">
+  <img src="website/static/img/logotype.svg" alt="Microshopic" width="360">
+</picture>
+
 # Microshopic
 
 A tiny open-source shop for Cloudflare. Products live in the repo, a small Rust Worker creates Stripe Checkout Sessions, and Stripe keeps the sales records.
