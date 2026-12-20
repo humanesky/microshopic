@@ -1,0 +1,61 @@
+.footer {
+  padding: 3rem max(1.25rem, calc((100vw - 70rem) / 2)) 2rem;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(0, 1.5fr);
+  gap: 2.5rem 3.5rem;
+}
+
+.footer h2 {
+  margin-bottom: 0.75rem;
+  font-size: 1.2rem;
+}
+
+.footer ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.footer li + li {
+  margin-top: 0.4rem;
+}
+
+.footer a {
+  color: var(--ifm-color-primary);
+}
+
+.footer a:hover {
+  text-decoration: underline;
+}
+
+.footer span {
+  display: block;
+  color: var(--quiet);
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.footer .profiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.5rem;
+}
+
+.footer .profiles li {
+  margin: 0;
+}
+
+.license {
+  margin: 2.5rem 0 0;
+  color: var(--quiet);
+  font-size: 0.9rem;
+}
+
+@media (max-width: 760px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -66,16 +66,6 @@ export default {
           { href: github, label: "GitHub", position: "right" },
         ],
       },
-      footer: {
-        links: [
-          { label: "Get started", to: "/docs/start" },
-          { label: "Questions and answers", to: "/docs/faq" },
-          { label: "Source code", href: github },
-          { label: "Report a problem", href: `${github}/issues` },
-          { label: "npm package", href: "https://www.npmjs.com/package/microshopic" },
-        ],
-        copyright: "Open source, with the MIT license.",
-      },
       prism: { theme: themes.github, additionalLanguages: ["toml"] },
     }),
 };
