@@ -462,13 +462,33 @@ fn with_theme(test: &str, name: &str) -> TestShop {
 
 #[test]
 fn finds_themes() {
-    with_theme("theme-built-in", "paper").assert_fine();
+    // Works without a file, also for shops that deleted theirs.
+    with_theme("theme-default", "default").assert_fine();
+
+    let shop = with_theme("theme-custom", "_custom");
+    shop.write("themes/_custom.tokens.json", "{}");
+    shop.assert_fine();
+
+    let shop = with_theme("theme-formerly-built-in", "paper");
+    shop.assert_problems(&[[
+        "shop.toml, line 1",
+        "There is no theme called \"paper\"",
+        "This theme is no longer built in. Copy \
+         https://github.com/humanesky/microshopic/blob/v0.3.0/crates/core/themes/paper.tokens.json \
+         to themes/paper.tokens.json",
+    ]]);
 
     let shop = with_theme("theme-missing", "ink");
     shop.assert_problems(&[[
         "shop.toml, line 1",
         "There is no theme called \"ink\"",
-        "Add themes/ink.tokens.json, or use one of these: default, night, paper",
+        "Add themes/ink.tokens.json, or use one of these: default",
+    ]]);
+    shop.write("themes/_custom.tokens.json", "{}");
+    shop.assert_problems(&[[
+        "shop.toml, line 1",
+        "There is no theme called \"ink\"",
+        "Add themes/ink.tokens.json, or use one of these: _custom, default",
     ]]);
     shop.write("themes/Ink.json", "{}");
     shop.assert_problems(&[[
@@ -477,7 +497,6 @@ fn finds_themes() {
         "Rename themes/Ink.json to themes/ink.tokens.json",
     ]]);
 
-    // The shop's own theme wins over a built-in one.
     let shop = with_theme("theme-own", "paper");
     shop.write("themes/paper.tokens.json", "{\n\"color\": 5\n}");
     shop.assert_problems(&[[
@@ -542,6 +561,18 @@ fn warns_about_a_theme_that_is_not_used() {
         );
         assert!(text.starts_with(&expected), "{text}");
     }
+}
+
+#[test]
+fn a_shop_without_a_theme_line_uses_its_own_default() {
+    let shop = TestShop::new("theme-own-default");
+    shop.write("themes/mine.tokens.json", "{}");
+    shop.write("themes/default.tokens.json", "{\n\"color\": 5\n}");
+    shop.assert_problems(&[[
+        "themes/default.tokens.json, line 2",
+        "color must be a group in curly brackets",
+        "Put { before it and } after it",
+    ]]);
 }
 
 #[test]

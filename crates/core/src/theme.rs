@@ -12,14 +12,8 @@ use crate::{
     suggest::closest,
 };
 
-const DEFAULT: &str = include_str!("../themes/default.tokens.json");
-
-/// The themes that every shop can use, by name.
-pub const BUILT_IN_THEMES: [(&str, &str); 3] = [
-    ("default", DEFAULT),
-    ("night", include_str!("../themes/night.tokens.json")),
-    ("paper", include_str!("../themes/paper.tokens.json")),
-];
+/// What a theme doesn't set comes from here. New shops get the same file, but can change theirs.
+const DEFAULT: &str = include_str!("../../../template/themes/default.tokens.json");
 
 /// Everything a theme can set. The names are part of the file format, so they must stay.
 const TOKENS: [(&str, Kind); 16] = [

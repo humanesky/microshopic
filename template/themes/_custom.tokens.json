@@ -1,0 +1,43 @@
+{
+  "$description": "A start for your own theme. Guide: https://github.com/humanesky/microshopic/blob/main/docs/themes.md",
+  "$extensions": {
+    "microshopic": {
+      "importFonts": [
+        {
+          "name": "DM Serif Display",
+          "url": "https://fonts.googleapis.com/css2?family=DM+Serif+Display&display=swap"
+        },
+        {
+          "name": "DM Sans",
+          "url": "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;700&display=swap"
+        }
+      ]
+    }
+  },
+  "color": {
+    "$type": "color",
+    "background": { "$value": "#ffffff", "$description": "The page, and the inside of fields" },
+    "surface": { "$value": "#f1f1ef", "$description": "The area behind a product's picture on the shop page" },
+    "text": { "$value": "#1b1b1a", "$description": "Text and headings" },
+    "muted": { "$value": "#5d5d59", "$description": "Prices and small notes" },
+    "link": { "$value": "{color.text}", "$description": "Links in descriptions and on pages. Now the same as the text color" },
+    "border": { "$value": "#d9d9d5", "$description": "Thin lines, such as between products in the cart" },
+    "control": { "$value": "#82827d", "$description": "The outline of fields and messages" },
+    "button": { "$value": "#1b1b1a", "$description": "Buttons" },
+    "button-text": { "$value": "#ffffff", "$description": "Text on buttons" }
+  },
+  "font": {
+    "body": { "$type": "fontFamily", "$value": ["DM Sans", "system-ui", "sans-serif"], "$description": "All text. The first name is the font. The others are used if it can't be loaded. Fonts from Google Fonts must also be in importFonts, at the top" },
+    "heading": { "$type": "fontFamily", "$value": ["DM Serif Display", "Georgia", "serif"], "$description": "Headings and the shop's name. Use \"{font.body}\" to make it the same as all text" },
+    "heading-weight": { "$type": "fontWeight", "$value": 400, "$description": "How bold headings are. 400 is normal, 700 is bold. The address in importFonts must include this weight" },
+    "line-height": { "$type": "number", "$value": 1.6, "$description": "Space between lines of text, from 1 to 3" }
+  },
+  "space": {
+    "base": { "$type": "dimension", "$value": { "value": 1, "unit": "rem" }, "$description": "Space around everything. 1 rem is usually 16 px" }
+  },
+  "radius": {
+    "$type": "dimension",
+    "picture": { "$value": { "value": 0.25, "unit": "rem" }, "$description": "Round corners of pictures. 0 makes them square" },
+    "control": { "$value": { "value": 0.25, "unit": "rem" }, "$description": "Round corners of buttons and fields" }
+  }
+}

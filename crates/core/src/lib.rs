@@ -26,4 +26,4 @@ pub use problem::Problem;
 pub use product::{Product, Status, parse_product};
 pub use shipping::{OTHER, Shipping};
 pub use shop::{InvalidShop, Shop, Tax, ThemeSetting, parse_shop, theme_name};
-pub use theme::{BUILT_IN_THEMES, Theme, parse_theme};
+pub use theme::{Theme, parse_theme};

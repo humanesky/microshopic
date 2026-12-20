@@ -1,4 +1,5 @@
 {
+  "$description": "Plain white, with black buttons.",
   "color": {
     "$type": "color",
     "background": { "$value": "#ffffff" },

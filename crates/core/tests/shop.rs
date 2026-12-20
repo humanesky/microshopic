@@ -322,6 +322,8 @@ fn reads_the_theme_even_if_something_else_is_broken() {
     let shop = theme("name = \"Shop\"\ntheme = \"paper-2\"\ncurrency = \"USD\"\n").unwrap();
     let setting = shop.theme.unwrap();
     assert_eq!((setting.name.as_str(), setting.line), ("paper-2", 2));
+    let shop = theme("name = \"Shop\"\ntheme = \"_custom\"\ncurrency = \"USD\"\n").unwrap();
+    assert_eq!(shop.theme.unwrap().name, "_custom");
     let invalid = theme("name = Shop\ntheme = \"paper\"\n").unwrap_err();
     assert_eq!(invalid.theme.unwrap().name, "paper");
 }
@@ -338,6 +340,11 @@ fn explains_broken_themes() {
         ),
         ("\"../paper.json\"", "Write it like this: theme = \"paper\""),
         ("\"päper\"", "For example: theme = \"paper\""),
+        (
+            "\"_Custom.tokens.json\"",
+            "Write it like this: theme = \"_custom\"",
+        ),
+        ("\"_\"", "For example: theme = \"paper\""),
         ("\"..\"", "For example: theme = \"paper\""),
         ("5", "Write it like this: theme = \"5\""),
     ] {

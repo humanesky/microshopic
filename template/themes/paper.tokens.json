@@ -1,0 +1,43 @@
+{
+  "$description": "Warm and quiet, like a printed catalog.",
+  "$extensions": {
+    "microshopic": {
+      "importFonts": [
+        {
+          "name": "Young Serif",
+          "url": "https://fonts.googleapis.com/css2?family=Young+Serif&display=swap"
+        },
+        {
+          "name": "Newsreader",
+          "url": "https://fonts.googleapis.com/css2?family=Newsreader:wght@400;700&display=swap"
+        }
+      ]
+    }
+  },
+  "color": {
+    "$type": "color",
+    "background": { "$value": "#faf7f0" },
+    "surface": { "$value": "#efe9dc" },
+    "text": { "$value": "#2a2420" },
+    "muted": { "$value": "#6b5f54" },
+    "link": { "$value": "#8a3b1e" },
+    "border": { "$value": "#ddd3c2" },
+    "control": { "$value": "#8c7f70" },
+    "button": { "$value": "{color.link}" },
+    "button-text": { "$value": "{color.background}" }
+  },
+  "font": {
+    "body": { "$type": "fontFamily", "$value": ["Newsreader", "Georgia", "serif"] },
+    "heading": { "$type": "fontFamily", "$value": ["Young Serif", "Georgia", "serif"] },
+    "heading-weight": { "$type": "fontWeight", "$value": 400 },
+    "line-height": { "$type": "number", "$value": 1.6 }
+  },
+  "space": {
+    "base": { "$type": "dimension", "$value": { "value": 1, "unit": "rem" } }
+  },
+  "radius": {
+    "$type": "dimension",
+    "picture": { "$value": { "value": 0, "unit": "px" } },
+    "control": { "$value": { "value": 0, "unit": "px" } }
+  }
+}

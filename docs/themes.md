@@ -1,33 +1,38 @@
 # Themes
 
-> Themes need version 0.3.0 or later of the `microshopic` package.
+> This guide is for version 0.4.0 or later of the `microshopic` package. In 0.3.0, `paper` and `night` are built in, and a theme can't be called `_custom`.
 
 A theme changes the colors, fonts, spacing and round corners of a shop. The layout always stays the same.
 
 ## Choose a theme
 
-Add this line to `shop.toml`, above `[shipping]`:
+The themes of a shop are in its `themes` folder. Choose one with this line in `shop.toml`, above `[shipping]`:
 
 ```toml
 theme = "paper"
 ```
 
-These themes are built in:
+New shops start with these:
 
 | Name | Look |
 |---|---|
-| `default` | White, with black buttons. Used if there is no `theme` line |
-| `paper` | Warm paper, serif letters, square corners |
-| `night` | Dark, with amber buttons and round corners |
+| `default` | Plain white, with black buttons and no web fonts. Used if there is no `theme` line |
+| `paper` | Warm paper, serif letters, square corners. Uses the Google fonts Young Serif and Newsreader |
+| `night` | Dark, with amber buttons and round corners. Uses the Google fonts Bricolage Grotesque and Figtree |
+| `_custom` | A start for your own theme. Has the colors of `default`, and the Google fonts DM Serif Display and DM Sans as an example |
+
+They are yours to change, and updates of Microshopic leave them as they are. If your shop doesn't have one of these files, copy it from the [template](../template/themes).
 
 ## Make your own
 
-1. Add a file to the `themes` folder of your shop, such as `themes/market.tokens.json`.
-2. Set `theme = "market"` in `shop.toml`.
+1. Edit `themes/_custom.tokens.json`. It has every setting, with a short explanation.
+2. Set `theme = "_custom"` in `shop.toml`.
+
+You can also give the file another name, or add more files. For example, `themes/market.tokens.json` is the theme `market`. Use only a-z, 0-9 and hyphens in the name.
 
 You can ask an AI assistant to write the file. Give it the address of this page and describe your shop, for example: "Read this guide and write a theme for a shop that sells handmade candles. Calm, natural colors and a friendly serif font." If the build then finds a problem, give the assistant the message too.
 
-A theme only needs the settings that it changes. Everything else comes from the default theme.
+A theme only needs the settings that it changes. Everything else looks as in the original `default` theme, even if you changed that file in your shop.
 
 ```json
 {
@@ -130,4 +135,4 @@ Some things don't stop the build but are worth fixing. `microshopic check` lists
 
 - **Colors that are hard to read.** The contrast between text and what's behind it should be at least 4.5, and at least 3 for the outline of fields. This is the AA level of the [accessibility guidelines](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html).
 - **Fonts** that are imported but not used, or used but not imported.
-- **A theme file that isn't used**, because `shop.toml` has no `theme` line.
+- **A theme file that isn't used**, because `shop.toml` has no `theme` line and there is no `default.tokens.json`.

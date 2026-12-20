@@ -306,7 +306,12 @@ pub fn theme_name(text: &str) -> Option<String> {
     let text = text.rsplit('/').next().unwrap_or(&text);
     let text = text.strip_suffix(".json").unwrap_or(text);
     let text = text.strip_suffix(".tokens").unwrap_or(text);
-    let name = text.trim().replace([' ', '_'], "-");
+    let text = text.trim();
+    // The template has a theme called _custom.
+    let (start, name) = text
+        .strip_prefix('_')
+        .map_or(("", text), |rest| ("_", rest));
+    let name = name.replace([' ', '_'], "-");
     let is_fine = |c: char| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-';
-    (!name.is_empty() && name.chars().all(is_fine)).then_some(name)
+    (!name.is_empty() && name.chars().all(is_fine)).then(|| format!("{start}{name}"))
 }

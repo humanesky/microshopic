@@ -1,0 +1,43 @@
+{
+  "$description": "Dark, with an amber button.",
+  "$extensions": {
+    "microshopic": {
+      "importFonts": [
+        {
+          "name": "Bricolage Grotesque",
+          "url": "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700&display=swap"
+        },
+        {
+          "name": "Figtree",
+          "url": "https://fonts.googleapis.com/css2?family=Figtree:wght@400;700&display=swap"
+        }
+      ]
+    }
+  },
+  "color": {
+    "$type": "color",
+    "background": { "$value": "#15171c" },
+    "surface": { "$value": "#22252d" },
+    "text": { "$value": "#eceae4" },
+    "muted": { "$value": "#a5a6ad" },
+    "link": { "$value": "#f2b84b" },
+    "border": { "$value": "#343843" },
+    "control": { "$value": "#7b808d" },
+    "button": { "$value": "{color.link}" },
+    "button-text": { "$value": "#1b1608" }
+  },
+  "font": {
+    "body": { "$type": "fontFamily", "$value": ["Figtree", "system-ui", "sans-serif"] },
+    "heading": { "$type": "fontFamily", "$value": ["Bricolage Grotesque", "system-ui", "sans-serif"] },
+    "heading-weight": { "$type": "fontWeight", "$value": 700 },
+    "line-height": { "$type": "number", "$value": 1.6 }
+  },
+  "space": {
+    "base": { "$type": "dimension", "$value": { "value": 1, "unit": "rem" } }
+  },
+  "radius": {
+    "$type": "dimension",
+    "picture": { "$value": { "value": 12, "unit": "px" } },
+    "control": { "$value": { "value": 999, "unit": "px" } }
+  }
+}
