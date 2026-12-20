@@ -1,6 +1,6 @@
 {
   "name": "microshopic",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "A tiny open-source shop for Cloudflare, with payments through Stripe Checkout",
   "license": "MIT",
   "homepage": "https://github.com/humanesky/microshopic#readme",
