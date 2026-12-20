@@ -28,6 +28,12 @@ const STRUCTURED_DATA = {
       isAccessibleForFree: true,
       license: "https://opensource.org/license/mit",
       offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      author: {
+        "@type": "Person",
+        name: "Juliusz Fedyk",
+        url: "https://juliuszfedyk.com",
+        sameAs: ["https://www.linkedin.com/in/jfedyk/"],
+      },
       sameAs: ["https://github.com/humanesky/microshopic", "https://www.npmjs.com/package/microshopic"],
     },
   ],

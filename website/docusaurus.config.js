@@ -34,6 +34,15 @@ export default {
     hooks: { onBrokenMarkdownLinks: "throw", onBrokenMarkdownImages: "throw" },
   },
   plugins: [aiFiles],
+  // Counts visits with our own Umami, without cookies. Only on the real address, not in previews.
+  scripts: [
+    {
+      src: "https://analytics.venturesquad.eu/script.js",
+      defer: true,
+      "data-website-id": "76311745-c2c1-44ee-b678-21040ce7c197",
+      "data-domains": "microshopic.com",
+    },
+  ],
   presets: [
     [
       "classic",
@@ -65,16 +74,6 @@ export default {
           { href: `${github}/releases`, label: "Releases", position: "right" },
           { href: github, label: "GitHub", position: "right" },
         ],
-      },
-      footer: {
-        links: [
-          { label: "Get started", to: "/docs/start" },
-          { label: "Questions and answers", to: "/docs/faq" },
-          { label: "Source code", href: github },
-          { label: "Report a problem", href: `${github}/issues` },
-          { label: "npm package", href: "https://www.npmjs.com/package/microshopic" },
-        ],
-        copyright: "Open source, with the MIT license.",
       },
       prism: { theme: themes.github, additionalLanguages: ["toml"] },
     }),
