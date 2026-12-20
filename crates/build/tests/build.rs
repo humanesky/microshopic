@@ -94,8 +94,8 @@ fn builds_pages_and_the_catalog() {
     let assets = fs::read_dir(shop.0.join(".microshopic/site/_shop")).unwrap();
     assert_eq!(
         assets.count(),
-        3,
-        "only the style and two scripts, not the hidden picture"
+        4,
+        "only the style and three scripts, not the hidden picture"
     );
     assert_eq!(
         shop.read("site/catalog.json"),
@@ -481,4 +481,41 @@ fn a_small_logo_is_not_enlarged() {
     shop.build();
     let index = shop.read("site/index.html");
     assert!(index.contains("width=\"20\" height=\"10\""), "{index}");
+}
+
+#[test]
+fn the_footer_links_to_the_homepage() {
+    let shop = TestShop::new("footer");
+    shop.build();
+    let made_with = "Made with <a href=\"https://microshopic.com\">microshopic.com</a>";
+    for page in ["index", "mug", "cart", "about", "thank-you", "404"] {
+        let page = shop.read(&format!("site/{page}.html"));
+        let footer = between(&page, "<footer>", "</footer>");
+        assert_eq!(footer, format!("<span>{made_with}</span>"));
+    }
+
+    shop.write(
+        "shop.toml",
+        format!("homepage = \"https://www.example.com/me/?a=1&b=2\"\n{SHOP}"),
+    );
+    shop.build();
+    let page = shop.read("site/mug.html");
+    let footer = between(&page, "<footer>", "</footer>");
+    let link = "<a href=\"https://www.example.com/me/?a=1&amp;b=2\">example.com/me</a>";
+    assert_in_order(footer, &[link, made_with]);
+}
+
+#[test]
+fn other_websites_can_embed_the_shop() {
+    let shop = TestShop::new("embed");
+    shop.build();
+    let headers = shop.read("site/_headers");
+    assert!(!headers.contains("frame-ancestors"), "{headers}");
+    for page in ["index", "mug", "about"] {
+        let page = shop.read(&format!("site/{page}.html"));
+        let head = between(&page, "<head>", "</head>");
+        let script = between(head, "<script src=\"", "\"");
+        assert!(shop.read(&format!("site{script}")).contains("embed"));
+        assert!(page.contains("target=\"_blank\" rel=\"noopener\">Open shop</a>"));
+    }
 }

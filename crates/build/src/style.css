@@ -5,9 +5,12 @@
 }
 
 body {
+  display: flex;
+  flex-direction: column;
   margin: 0 auto;
+  min-height: 100vh;
   max-width: 72rem;
-  padding: 0 var(--space-base) calc(var(--space-base) * 4);
+  padding: 0 var(--space-base);
   background: var(--color-background);
   color: var(--color-text);
   font-family: var(--font-body);
@@ -21,6 +24,53 @@ header {
   align-items: baseline;
   gap: calc(var(--space-base) * 1.5);
   padding: calc(var(--space-base) * 1.5) 0;
+}
+
+/* Keeps the footer at the bottom of short pages. */
+main {
+  flex: 1;
+}
+
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 calc(var(--space-base) * 1.5);
+  margin-top: calc(var(--space-base) * 4);
+  padding: calc(var(--space-base) * 1.5) 0;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+footer > :last-child {
+  margin-left: auto;
+}
+
+.open-shop {
+  display: none;
+}
+
+/* Inside another website, see embed.js. */
+.embed body {
+  padding: var(--space-base) var(--space-base) calc(var(--space-base) * 4);
+}
+
+.embed header,
+.embed footer {
+  display: none;
+}
+
+.embed .open-shop {
+  display: block;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  padding: 0.5em 1em;
+  border-top-right-radius: min(var(--radius-control), 0.75rem);
+  background: var(--color-button);
+  color: var(--color-button-text);
+  font-size: 0.875rem;
 }
 
 nav {
