@@ -62,7 +62,9 @@ export default function Footer() {
           </ul>
         </nav>
       </div>
-      <p className={styles.license}>Open source, with the MIT license.</p>
+      <p className={styles.license}>
+        Open source, with the MIT license. This website counts visits with its own Umami, without cookies.
+      </p>
     </footer>
   );
 }

@@ -34,6 +34,15 @@ export default {
     hooks: { onBrokenMarkdownLinks: "throw", onBrokenMarkdownImages: "throw" },
   },
   plugins: [aiFiles],
+  // Counts visits with our own Umami, without cookies. Only on the real address, not in previews.
+  scripts: [
+    {
+      src: "https://analytics.venturesquad.eu/script.js",
+      defer: true,
+      "data-website-id": "76311745-c2c1-44ee-b678-21040ce7c197",
+      "data-domains": "microshopic.com",
+    },
+  ],
   presets: [
     [
       "classic",
