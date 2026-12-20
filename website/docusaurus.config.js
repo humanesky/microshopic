@@ -38,6 +38,7 @@ export default {
         logo: { alt: "", src: "img/mug.svg" },
         items: [
           { to: "/docs/start", label: "Documentation", position: "right" },
+          { href: "https://demo.microshopic.com", label: "Demo shop", position: "right" },
           { href: `${github}/releases`, label: "Releases", position: "right" },
           { href: github, label: "GitHub", position: "right" },
         ],

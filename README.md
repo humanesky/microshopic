@@ -2,7 +2,7 @@
 
 A tiny open-source shop for Cloudflare. Products live in the repo, a small Rust Worker creates Stripe Checkout Sessions, and Stripe keeps the sales records.
 
-**Website and documentation: [microshopic.com](https://microshopic.com)**
+**Website and documentation: [microshopic.com](https://microshopic.com)**. Try the [demo shop](https://demo.microshopic.com).
 
 > **Status: early development.** Building a shop, the cart and checkout work. Checkout is tested in Stripe's test mode, but not yet with real payments.
 

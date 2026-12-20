@@ -29,7 +29,8 @@ export default function Home() {
               </p>
               <p className={styles.actions}>
                 <Link className={styles.deploy} to={DEPLOY}>Deploy to Cloudflare</Link>
-                <Link to="/docs/start">Read how to get started</Link>
+                <Link to="https://demo.microshopic.com">Visit the demo shop</Link>
+                <Link to="/docs/start">Get started</Link>
               </p>
             </div>
           </div>
