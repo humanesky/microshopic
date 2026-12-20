@@ -46,7 +46,7 @@
 .deploy:hover {
   padding: 0.7rem 1.2rem;
   border-radius: 0.6rem;
-  background: var(--blue);
+  background: var(--violet);
   color: #fff;
   font-weight: 600;
   text-decoration: none;

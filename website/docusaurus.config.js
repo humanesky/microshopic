@@ -58,7 +58,7 @@ export default {
       image: "img/social.png",
       colorMode: { disableSwitch: true },
       navbar: {
-        logo: { alt: "Microshopic", src: "img/logotype.svg", width: 190, height: 34 },
+        logo: { alt: "Microshopic", src: "img/logotype.svg", width: 205, height: 38 },
         items: [
           { to: "/docs/start", label: "Documentation", position: "right" },
           { href: "https://demo.microshopic.com", label: "Demo shop", position: "right" },
